@@ -1,0 +1,44 @@
+[[entry]]
+id = 1
+type = "story"
+title = "L’application résiste aux accès interdits et aux attaques"
+description = "L’application résiste aux accès interdits et aux attaques. Les règles exactes sont dans l’épopée."
+verify = "Appeler chaque adresse avec chaque rôle."
+covers = ["ENF-02", "ENF-03", "ENF-06"]
+okrs = ["OKR-2", "OKR-4"]
+invariants = ["INV-2"]
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "L’interface convient à tous les écrans"
+description = "L’interface convient à tous les écrans. Les règles exactes sont dans l’épopée."
+verify = "Parcourir les écrans à 390, 768 et 1280 pixels avec axe."
+covers = ["ENF-07", "ENF-08", "ENF-09"]
+okrs = []
+invariants = ["INV-4"]
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Le groupe évaluateur installe l’application"
+description = "Le groupe évaluateur installe l’application. Les règles exactes sont dans l’épopée."
+verify = "Suivre documentation/installation.md sur un poste neuf."
+covers = ["ENF-10"]
+okrs = ["OKR-3"]
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [1, 2]
+hitl = true
+risk = "low"
+refine = true

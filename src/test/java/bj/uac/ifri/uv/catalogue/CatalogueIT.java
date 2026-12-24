@@ -1,0 +1,226 @@
+package bj.uac.ifri.uv.catalogue;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.ResultActions;
+
+import bj.uac.ifri.uv.TestIntegration;
+import bj.uac.ifri.uv.fichier.PdfSimple;
+
+/** Plan qualité, 4.2 : catalogue, cursus et parcours. */
+class CatalogueIT extends TestIntegration {
+
+	private ResultActions joindre(byte[] contenu, String nom) throws Exception {
+		return web.perform(multipart("/enseignant/cours/" + jeu.statistiques).file(new MockMultipartFile("fichier", nom, "application/pdf", contenu))
+				.param("action", "AJOUTER_PDF").param("titrePdf", "").param("titre", "Statistiques 2").param("description", "Une description.")
+				.with(user(personne(jeu.koffi))).with(csrf()));
+	}
+
+	private ResultActions modifier(String action, String... champs) throws Exception {
+		String[] tous = java.util.stream.Stream.concat(java.util.stream.Stream.of("action", action, "titre", "Statistiques 2", "description",
+				"Une description."), java.util.Arrays.stream(champs)).toArray(String[]::new);
+		return envoyer(jeu.koffi, "/enseignant/cours/" + jeu.statistiques, tous);
+	}
+
+	private ResultActions administrer(String... champs) throws Exception {
+		return envoyer(jeu.admin, "/admin/catalogue", champs);
+	}
+
+	@Test
+	@DisplayName("CT-13 : un brouillon est invisible, puis le cours publié apparaît tout de suite au catalogue")
+	void publication() throws Exception {
+		envoyer(jeu.koffi, "/enseignant/cours", "titre", "Algèbre").andExpect(status().is3xxRedirection());
+		long cours = jeu.numero("SELECT id FROM cours WHERE titre = 'Algèbre'");
+		web.perform(get("/cours/" + cours)).andExpect(status().isNotFound());
+		lire(jeu.koffi, "/cours/" + cours).andExpect(status().isOk());
+
+		envoyer(jeu.koffi, "/enseignant/cours/" + cours, "action", "PUBLIER", "titre", "Algèbre", "description", " ")
+				.andExpect(status().isConflict()).andExpect(content().string(containsString("Il manque une description.")));
+		envoyer(jeu.koffi, "/enseignant/cours/" + cours, "action", "PUBLIER", "titre", "Algèbre", "description", "Groupes et anneaux.")
+				.andExpect(status().is3xxRedirection());
+		web.perform(get("/cours/" + cours)).andExpect(status().isOk()).andExpect(content().string(containsString("Groupes et anneaux.")));
+		web.perform(get("/")).andExpect(content().string(containsString("Algèbre")));
+	}
+
+	@Test
+	@DisplayName("CT-14 : un PDF et un lien https sont acceptés, un .exe renommé en .pdf est refusé")
+	void ressources() throws Exception {
+		joindre(PdfSimple.page("Cours", "Texte"), "chapitre 1.pdf").andExpect(status().is3xxRedirection());
+		modifier("AJOUTER_LIEN", "titreLien", "Site", "url", "https://exemple.bj/page").andExpect(status().is3xxRedirection());
+		joindre("MZ\0\0programme".getBytes(), "chapitre 2.pdf").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("n’est pas un fichier PDF")));
+		modifier("AJOUTER_LIEN", "titreLien", "Piège", "url", "javascript:alert(1)").andExpect(status().isConflict());
+		modifier("AJOUTER_LIEN", "titreLien", "Non chiffré", "url", "http://exemple.bj").andExpect(status().isConflict());
+		assertThat(base.queryForList("SELECT titre FROM ressource ORDER BY id", String.class)).containsExactly("chapitre 1", "Site");
+
+		long pdf = jeu.numero("SELECT min(id) FROM ressource");
+		lire(jeu.awa, "/ressources/" + pdf).andExpect(status().isOk()).andExpect(content().contentType("application/pdf"));
+		lire(jeu.awa, "/ressources/" + (pdf + 1)).andExpect(header().string("Location", "https://exemple.bj/page"));
+		modifier("RETIRER_RESSOURCE:" + pdf).andExpect(status().is3xxRedirection());
+		assertThat(compter("ressource", "true")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("CT-15 : un prérequis de la plateforme est un lien, un autre est un simple titre")
+	void prerequis() throws Exception {
+		modifier("AJOUTER_PREREQUIS", "prerequis", "statistiques 1").andExpect(status().is3xxRedirection());
+		modifier("AJOUTER_PREREQUIS", "prerequis", "Probabilités de base").andExpect(status().is3xxRedirection());
+		web.perform(get("/cours/" + jeu.statistiques)).andExpect(content().string(containsString("href=\"/cours/" + jeu.statistiques1 + "\">Statistiques 1</a>")))
+				.andExpect(content().string(containsString("Probabilités de base"))).andExpect(content().string(not(containsString(">Probabilités de base</a>"))));
+		modifier("RETIRER_PREREQUIS:Probabilités de base");
+		modifier("RETIRER_PREREQUIS:Statistiques 1");
+		assertThat(compter("prerequis_cours", "true") + compter("prerequis_externe", "true")).isZero();
+	}
+
+	@Test
+	@DisplayName("CT-16 : un même cours rangé dans deux cursus garde un seul enseignant")
+	void deuxCursus() throws Exception {
+		administrer("action", "CREER_DOMAINE", "nom", "Informatique").andExpect(status().is3xxRedirection());
+		long domaine = jeu.numero("SELECT id FROM domaine WHERE nom = 'Informatique'");
+		administrer("action", "CREER_SOUS_FILIERE", "id", "" + domaine, "nom", "Programmation").andExpect(status().is3xxRedirection());
+		long filiere = jeu.numero("SELECT id FROM sous_filiere WHERE nom = 'Programmation'");
+		for (String titre : new String[] { "Web", "Données" }) {
+			administrer("action", "CREER_CURSUS", "id", "" + filiere, "nom", titre, "description", "Un cursus.").andExpect(status().is3xxRedirection());
+			long cursus = jeu.numero("SELECT id FROM cursus WHERE titre = ?", titre);
+			administrer("action", "RANGER", "id", "" + cursus, "cursus", "" + cursus, "cours", "" + jeu.python).andExpect(status().is3xxRedirection());
+			web.perform(get("/cursus/" + cursus)).andExpect(content().string(containsString("Python")))
+					.andExpect(content().string(containsString("Rachelle Agbo")));
+		}
+		assertThat(compter("cours", "titre = 'Python'")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("EF-04 : on renomme librement, on ne supprime que ce qui est vide, et un nom en double est refusé")
+	void arborescence() throws Exception {
+		long cursus = jeu.cursus("Données", jeu.python);
+		long filiere = jeu.numero("SELECT sous_filiere_id FROM cursus WHERE id = ?", cursus);
+		administrer("action", "RENOMMER_DOMAINE", "id", "" + jeu.domaine, "nom", "Maths").andExpect(status().is3xxRedirection());
+		administrer("action", "RENOMMER_SOUS_FILIERE", "id", "" + filiere, "nom", "Stats").andExpect(status().is3xxRedirection());
+		administrer("action", "DECRIRE_CURSUS", "id", "" + cursus, "nom", "Data", "description", "Autre texte.").andExpect(status().is3xxRedirection());
+		web.perform(get("/")).andExpect(content().string(containsString("Autre texte.")));
+		administrer("action", "CREER_DOMAINE", "nom", "Maths").andExpect(status().isConflict());
+		administrer("action", "CREER_DOMAINE", "nom", " ").andExpect(status().isConflict());
+
+		administrer("action", "SUPPRIMER_DOMAINE", "id", "" + jeu.domaine).andExpect(status().isConflict());
+		administrer("action", "SUPPRIMER_SOUS_FILIERE", "id", "" + filiere).andExpect(status().isConflict());
+		envoyer(jeu.mariam, "/cursus/" + cursus + "/inscription");
+		administrer("action", "SUPPRIMER_CURSUS", "id", "" + cursus).andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Des étudiants suivent ce cursus.")));
+		base.update("DELETE FROM inscription_cursus");
+		administrer("action", "RETIRER", "id", "" + cursus, "cursus", "" + cursus, "cours", "" + jeu.python).andExpect(status().is3xxRedirection());
+		administrer("action", "SUPPRIMER_CURSUS", "id", "" + cursus).andExpect(status().is3xxRedirection());
+		administrer("action", "SUPPRIMER_SOUS_FILIERE", "id", "" + filiere).andExpect(status().is3xxRedirection());
+		administrer("action", "SUPPRIMER_DOMAINE", "id", "" + jeu.domaine).andExpect(status().is3xxRedirection());
+		assertThat(compter("domaine", "true")).isZero();
+	}
+
+	@Test
+	@DisplayName("CT-17 : le cours 2 descendu d’une place donne l’ordre 1, 3, 2 sans position en double")
+	void ordre() throws Exception {
+		long cursus = jeu.cursus("Données", jeu.statistiques1, jeu.python, jeu.statistiques);
+		envoyer(jeu.admin, "/admin/cursus/" + cursus + "/ordre", "cours", "" + jeu.statistiques1, "cours", "" + jeu.statistiques, "cours", "" + jeu.python)
+				.andExpect(status().is3xxRedirection());
+		assertThat(base.queryForList("SELECT cours_id FROM cursus_cours WHERE cursus_id = ? ORDER BY position", Long.class, cursus))
+				.containsExactly(jeu.statistiques1, jeu.statistiques, jeu.python);
+		assertThat(jeu.numero("SELECT count(DISTINCT position) FROM cursus_cours WHERE cursus_id = ?", cursus)).isEqualTo(3);
+		envoyer(jeu.admin, "/admin/cursus/" + cursus + "/ordre", "cours", "" + jeu.python).andExpect(status().isConflict());
+	}
+
+	@Test
+	@DisplayName("CT-19 : un cours pas encore rangé est sous « Autres cours », puis il n’y est plus")
+	void autresCours() throws Exception {
+		lire(jeu.admin, "/admin/catalogue").andExpect(content().string(containsString("Autres cours")));
+		String avant = web.perform(get("/")).andReturn().getResponse().getContentAsString();
+		assertThat(avant.substring(avant.indexOf("Autres cours"))).contains("Python");
+		jeu.cursus("Données", jeu.python);
+		String apres = web.perform(get("/")).andReturn().getResponse().getContentAsString();
+		assertThat(apres.substring(apres.indexOf("Autres cours"))).doesNotContain("Python").contains("Statistiques 1");
+	}
+
+	@Test
+	@DisplayName("CT-20 : non inscrite, Mariam n’ouvre pas une ressource et lit comment s’inscrire")
+	void ressourceFermee() throws Exception {
+		joindre(PdfSimple.page("Cours", "Texte"), "chapitre 1.pdf");
+		long ressource = jeu.numero("SELECT id FROM ressource");
+		lire(jeu.mariam, "/ressources/" + ressource).andExpect(status().isForbidden())
+				.andExpect(content().string(containsString("Inscrivez-vous à ce cours pour ouvrir ses ressources.")));
+		lire(jeu.rachelle, "/ressources/" + ressource).andExpect(status().isForbidden());
+		lire(jeu.koffi, "/ressources/" + ressource).andExpect(status().isOk());
+		lire(jeu.admin, "/ressources/" + ressource).andExpect(status().isOk());
+	}
+
+	@Test
+	@DisplayName("CT-21 : commencer un cursus inscrit à tous ses cours et ouvre leurs ressources")
+	void cursusSuivi() throws Exception {
+		joindre(PdfSimple.page("Cours", "Texte"), "chapitre 1.pdf");
+		long cursus = jeu.cursus("Données", jeu.statistiques1, jeu.python, jeu.statistiques);
+		envoyer(jeu.mariam, "/cursus/" + cursus + "/inscription").andExpect(status().is3xxRedirection());
+		envoyer(jeu.mariam, "/cursus/" + cursus + "/inscription").andExpect(status().is3xxRedirection());
+		assertThat(compter("inscription_cours", "etudiant_id = ?", jeu.mariam)).isEqualTo(3);
+		lire(jeu.mariam, "/ressources/" + jeu.numero("SELECT id FROM ressource")).andExpect(status().isOk());
+		lire(jeu.mariam, "/accueil").andExpect(content().string(containsString("0 cours validé sur 3")));
+	}
+
+	@Test
+	@DisplayName("CT-22 : un prérequis manquant est nommé, et l’ajout reste possible")
+	void prerequisManquant() throws Exception {
+		jeu.prerequis(jeu.python, jeu.statistiques);
+		lire(jeu.awa, "/parcours?q=pyth").andExpect(content().string(containsString("Prérequis manquant : Statistiques 2")))
+				.andExpect(content().string(containsString("Ajouter quand même")));
+		envoyer(jeu.awa, "/parcours/" + jeu.python + "/ajout").andExpect(status().is3xxRedirection());
+		assertThat(compter("parcours_cours", "etudiant_id = ? AND cours_id = ?", jeu.awa, jeu.python)).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("CT-23 : Python réussi fait avancer les deux cursus qui le contiennent")
+	void coursCommun() throws Exception {
+		long donnees = jeu.cursus("Données", jeu.python, jeu.statistiques);
+		long web2 = jeu.cursus("Web", jeu.python, jeu.statistiques1);
+		envoyer(jeu.awa, "/cursus/" + donnees + "/inscription");
+		envoyer(jeu.awa, "/cursus/" + web2 + "/inscription");
+		lire(jeu.awa, "/cursus/" + donnees).andExpect(content().string(containsString("0 cours validé sur 2")));
+		jeu.noter(jeu.awa, jeu.python, 70, "2027-01-10T10:00");
+		lire(jeu.awa, "/cursus/" + donnees).andExpect(content().string(containsString("1 cours validé sur 2")))
+				.andExpect(content().string(containsString("Il fait partie du cursus Web.")));
+		lire(jeu.awa, "/cursus/" + web2).andExpect(content().string(containsString("1 cours validé sur 2")));
+	}
+
+	@Test
+	@DisplayName("CT-25 : un cours ajouté deux fois ne figure qu’une fois")
+	void doubleAjout() throws Exception {
+		envoyer(jeu.awa, "/parcours/" + jeu.python + "/ajout");
+		envoyer(jeu.awa, "/parcours/" + jeu.python + "/ajout").andExpect(status().is3xxRedirection());
+		assertThat(compter("parcours_cours", "etudiant_id = ? AND cours_id = ?", jeu.awa, jeu.python)).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("CT-26 : retirer puis remettre Python garde la note de 85 %")
+	void noteAcquise() throws Exception {
+		envoyer(jeu.awa, "/parcours/" + jeu.python + "/ajout");
+		jeu.noter(jeu.awa, jeu.python, 85, "2027-01-10T10:00");
+		envoyer(jeu.awa, "/parcours/" + jeu.python + "/retrait").andExpect(status().is3xxRedirection());
+		assertThat(compter("parcours_cours", "etudiant_id = ? AND cours_id = ?", jeu.awa, jeu.python)).isZero();
+		envoyer(jeu.awa, "/parcours/" + jeu.python + "/ajout");
+		lire(jeu.awa, "/parcours").andExpect(content().string(containsString("Validé, 85 %")));
+	}
+
+	@Test
+	@DisplayName("CT-83 : une tentative d’injection dans la recherche ne donne ni résultat ni erreur")
+	void injection() throws Exception {
+		web.perform(get("/").param("q", "' OR 1=1 --")).andExpect(status().isOk()).andExpect(content().string(containsString("Aucun cours trouvé")));
+		web.perform(get("/").param("q", "%")).andExpect(content().string(containsString("Aucun cours trouvé")));
+		web.perform(get("/").param("q", "STATIS")).andExpect(content().string(containsString("2 cours trouvés")));
+	}
+}

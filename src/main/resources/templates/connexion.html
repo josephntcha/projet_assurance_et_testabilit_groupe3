@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Se connecter', '', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile etroit">
+<h1>Se connecter</h1>
+<div th:if="${param.erreur}"><th:block th:replace="~{morceaux :: avis('erreur', 'Email ou mot de passe incorrect.', 'Vérifiez les deux champs, ou choisissez « Mot de passe oublié ».')}"></th:block></div>
+<div th:if="${param.nonConfirme}"><th:block th:replace="~{morceaux :: avis('erreur', 'Votre email n’est pas encore confirmé.', 'Ouvrez le lien reçu par email. S’il a expiré, inscrivez-vous de nouveau avec le même email pour en recevoir un autre.')}"></th:block></div>
+<div th:if="${param.lienPerime}"><th:block th:replace="~{morceaux :: avis('erreur', 'Ce lien ne fonctionne plus.', 'Il a plus de 24 heures, ou il a déjà servi. Connectez-vous, ou inscrivez-vous de nouveau avec le même email pour en recevoir un autre.')}"></th:block></div>
+<form class="panneau pile" style="gap: 20px" th:action="@{/connexion}" method="post">
+<div class="champ"><label for="mail">Email</label><input id="mail" name="email" type="email" autocomplete="email" required></div>
+<div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="current-password" required>
+<label class="rang" style="font-weight: 400; min-height: 44px"><input type="checkbox" class="case" data-voir="mdp"> Afficher le mot de passe</label></div>
+<button class="btn">Se connecter</button>
+<a href="/mot-de-passe/oubli">Mot de passe oublié ?</a>
+</form>
+<p>Pas encore de compte ? <a href="/inscription">Créer un compte</a></p>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs>
+<style>symbol{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}</style>
+<symbol id="ok" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></symbol>
+<symbol id="alerte" viewBox="0 0 20 20"><path d="M10 2.5l8 14.5H2z"/><path d="M10 8v4M10 14.4v.2"/></symbol>
+<symbol id="info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v.2"/></symbol>
+<symbol id="non" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></symbol>
+<symbol id="heure" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 5.5V10l3 2"/></symbol>
+<symbol id="sortie" viewBox="0 0 20 20"><path d="M8 3H4v14h4M8 10h9M13.5 6.5L17 10l-3.5 3.5"/></symbol>
+<symbol id="video" viewBox="0 0 20 20"><rect x="2" y="5" width="11" height="10" rx="2"/><path d="M13 9l5-3v8l-5-3"/></symbol>
+<symbol id="pdf" viewBox="0 0 20 20"><path d="M5 2h7l4 4v12H5z"/><path d="M12 2v4h4M8 11h5M8 14h5"/></symbol>
+<symbol id="lien" viewBox="0 0 20 20"><path d="M8 12l4-4M7 9l-2 2a3 3 0 004 4l2-2M13 11l2-2a3 3 0 00-4-4L9 7"/></symbol>
+<symbol id="plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+<symbol id="haut" viewBox="0 0 20 20"><path d="M10 16V4M5 9l5-5 5 5"/></symbol>
+<symbol id="bas" viewBox="0 0 20 20"><path d="M10 4v12M5 11l5 5 5-5"/></symbol>
+<symbol id="tour" viewBox="0 0 20 20"><path d="M10 2.5a7.5 7.5 0 107.5 7.5"/></symbol>
+</defs></svg>

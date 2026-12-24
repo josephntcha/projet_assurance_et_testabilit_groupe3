@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:fragment="page(titre, actif, contenu)">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${titre} + ' – Université virtuelle'">Université virtuelle</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/polices.css"><link rel="stylesheet" href="/css/uv.css"><link rel="stylesheet" href="/css/app.css">
+<script src="/js/uv.js" defer></script>
+</head>
+<body>
+<div class="uv">
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="entete"><div>
+<a class="marque logo" href="/"><svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true"><path d="M5 8h24" style="stroke:#1F66AE;stroke-width:3"/><circle cx="6" cy="8" r="5" fill="#1F66AE"/><circle cx="28" cy="8" r="4.5" fill="#F2B134" style="stroke:#12355B;stroke-width:2"/></svg>Université virtuelle</a>
+<nav class="nav" aria-label="Principale">
+<th:block sec:authorize="hasRole('ETUDIANT')">
+<a href="/accueil" th:attrappend="aria-current=${actif == 'accueil' ? 'page' : null}">Accueil</a>
+<a href="/" th:attrappend="aria-current=${actif == 'catalogue' ? 'page' : null}">Catalogue</a>
+<a href="/parcours" th:attrappend="aria-current=${actif == 'parcours' ? 'page' : null}">Parcours</a>
+<a href="/seances" th:attrappend="aria-current=${actif == 'seances' ? 'page' : null}">Tutorat</a>
+</th:block>
+<th:block sec:authorize="hasRole('ENSEIGNANT')">
+<a href="/seances" th:attrappend="aria-current=${actif == 'seances' ? 'page' : null}">Séances</a>
+<a href="/enseignant/cours" th:attrappend="aria-current=${actif == 'cours' ? 'page' : null}">Cours</a>
+<a th:if="${actif == 'examen'}" th:href="@{/enseignant/cours/{id}/questions(id=${cours.id})}" aria-current="page">Examen</a>
+<a href="/disponibilites" th:attrappend="aria-current=${actif == 'disponibilites' ? 'page' : null}">Disponibilités</a>
+</th:block>
+<th:block sec:authorize="hasRole('ADMINISTRATEUR')">
+<a href="/admin/demandes" th:attrappend="aria-current=${actif == 'demandes' ? 'page' : null}">Demandes</a>
+<a href="/admin/catalogue" th:attrappend="aria-current=${actif == 'arborescence' ? 'page' : null}">Catalogue</a>
+</th:block>
+<a sec:authorize="isAnonymous()" href="/" th:attrappend="aria-current=${actif == 'catalogue' ? 'page' : null}">Catalogue</a>
+</nav>
+<div class="rang" sec:authorize="isAnonymous()"><a class="btn second petit" href="/connexion">Se connecter</a><a class="btn petit" href="/inscription">Créer un compte</a></div>
+<div class="rang compte" sec:authorize="isAuthenticated()"><span class="petit nom" sec:authentication="principal.nomComplet">Awa Kora</span>
+<form th:action="@{/deconnexion}" method="post"><button class="btn second petit" aria-label="Quitter, se déconnecter"><svg width="20" height="20" aria-hidden="true"><use href="/icones.svg#sortie"/></svg><span class="nom">Quitter</span></button></form></div>
+</div></header>
+<main th:replace="${contenu}"></main>
+<footer class="pied"><div><span>Université virtuelle, projet étudiant IFRI</span><span>Heures affichées au fuseau du Bénin (UTC+1)</span></div></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Demandes d’enseignants', 'demandes', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<h1>Demandes d’enseignants</h1>
+<div th:if="${decision}"><th:block th:replace="~{morceaux :: avis('ok', ${decision}, ${(emailNonParti != null ? '' : 'Un email vient de partir. ') + 'La décision est inscrite au journal avec votre nom et la date.'})}"></th:block></div>
+<th:block th:replace="~{morceaux :: messages}"></th:block>
+<p class="panneau" style="max-width: none" th:if="${demandes.isEmpty()}">Aucune demande en attente.</p>
+<div class="deux" th:unless="${demandes.isEmpty()}"><section class="cote pile" style="flex: 1 1 280px"><h2 th:text="${demandes.size()} + ' en attente'">3 en attente</h2><ul class="panneau liste" style="padding: 4px 20px"><li class="pile-s" th:each="d : ${demandes}"><a class="fort" th:href="@{/admin/demandes(demande=${d.id})}" th:attr="aria-current=${d.id == choisie.id ? 'true' : null}" th:text="${d.enseignant.nomComplet}">Clarisse Tossou</a><span class="petit" th:text="(${d.enseignant.demandes.size()} > 1 ? ${d.enseignant.demandes.size()} + 'e demande, reçue le ' : 'Reçue le ') + ${fr.date(d.deposeeLe)}">Reçue</span></li></ul></section>
+<section class="large panneau pile" style="gap: 22px"><div class="pile-s"><h2 th:text="${choisie.enseignant.nomComplet}">Clarisse Tossou</h2><span class="couper" th:text="${choisie.enseignant.email}">email</span></div>
+<div class="pile" style="gap: 8px"><h3>Documents</h3><ul class="liste"><li class="rang" th:each="doc : ${choisie.documents}"><svg width="20" height="20" aria-hidden="true"><use href="/icones.svg#pdf"/></svg><a class="fort couper" style="flex: 1" target="_blank" rel="noopener" th:href="@{/diplomes/{id}(id=${doc.id})}" th:text="${doc.nomFichier}">Diplôme</a><span class="petit doux">PDF</span></li></ul></div>
+<div class="pile" style="gap: 8px" th:if="${choisie.enseignant.demandes.size() > 1}"><h3>Refus précédents</h3><ul class="liste"><li class="couper" th:each="a : ${choisie.enseignant.demandes}" th:if="${a.motif != null}" th:text="${fr.majuscule(fr.date(a.decideeLe))} + ' : ' + ${a.motif}">Motif</li></ul></div>
+<div class="rang" th:hidden="${motifOuvert == true}" id="choix"><form th:action="@{/admin/demandes/{id}/decision(id=${choisie.id})}" method="post"><input type="hidden" name="accepter" value="true"><button class="btn">Accepter</button></form><button type="button" class="btn danger" data-bascule="refuser" data-cacher="choix" aria-controls="refuser" aria-expanded="false">Refuser</button></div>
+<form class="pile" id="refuser" th:hidden="${motifOuvert != true}" th:action="@{/admin/demandes/{id}/decision(id=${choisie.id})}" method="post"><input type="hidden" name="accepter" value="false"><div class="champ"><label for="mo">Motif du refus</label><textarea id="mo" name="motif" rows="3" maxlength="2000" aria-describedby="mo-a" th:attr="aria-invalid=${motifOuvert == true ? 'true' : null}"></textarea><span id="mo-a" class="aide" th:text="'Obligatoire. ' + ${choisie.enseignant.nomComplet} + ' le lira dans son email et pourra refaire une demande.'">Obligatoire</span></div><div class="rang"><button class="btn danger">Envoyer le refus</button><button type="button" class="btn second" data-fermer="refuser" data-montrer="choix">Revenir</button></div></form></section></div>
+</main>
+</body>
+</html>

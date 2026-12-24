@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page(${cause}, '', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile moyen"><h1>Action impossible</h1>
+<div th:replace="~{morceaux :: avis('erreur', ${cause}, ${aide})}"></div>
+<div class="rang"><a class="btn" href="/">Aller au catalogue</a><a class="btn second" sec:authorize="hasAnyRole('ETUDIANT','ENSEIGNANT')" href="/seances">Voir mes séances</a><a class="btn second" sec:authorize="hasRole('ENSEIGNANT')" href="/enseignant/demande">Voir ma demande</a></div></div>
+</main>
+</body>
+</html>

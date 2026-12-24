@@ -1,0 +1,29 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Un étudiant crée son compte et retrouve son mot de passe"
+description = "Un étudiant crée son compte et retrouve son mot de passe. Les règles exactes sont dans l’épopée."
+verify = "S’inscrire, ouvrir le lien reçu dans Mailpit, puis changer de mot de passe."
+covers = ["EF-01", "EF-23", "RG-35", "ENF-01"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Un enseignant dépose sa demande et l’administrateur décide"
+description = "Un enseignant dépose sa demande et l’administrateur décide. Les règles exactes sont dans l’épopée."
+verify = "Refuser puis accepter Clarisse, et lire les deux emails."
+covers = ["EF-02", "EF-03", "RG-01", "RG-02", "ENF-04"]
+okrs = []
+invariants = ["INV-2"]
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

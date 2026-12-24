@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Erreur', '', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile moyen" th:switch="${status}"><h1 th:text="${status == 403 ? 'Accès refusé' : (status == 404 ? 'Page introuvable' : 'Une erreur est survenue')}">Erreur</h1>
+<div th:case="403"><th:block th:replace="~{morceaux :: avis('erreur', 'Cette page n’est pas accessible avec votre compte.', 'Si vous venez d’envoyer un formulaire, rechargez la page précédente puis recommencez.')}"></th:block></div>
+<div th:case="404"><th:block th:replace="~{morceaux :: avis('erreur', 'Cette page n’existe pas.', 'Vérifiez l’adresse, ou revenez au catalogue.')}"></th:block></div>
+<div th:case="*"><th:block th:replace="~{morceaux :: avis('erreur', 'Votre demande n’a pas pu être traitée.', 'Vérifiez les champs du formulaire, puis réessayez dans une minute.')}"></th:block></div>
+<div class="rang"><a class="btn" href="/">Aller au catalogue</a></div></div>
+</main>
+</body>
+</html>

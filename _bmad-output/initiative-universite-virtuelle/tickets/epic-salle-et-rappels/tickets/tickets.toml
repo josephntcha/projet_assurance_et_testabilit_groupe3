@@ -1,0 +1,29 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Les deux participants se retrouvent dans la salle"
+description = "Les deux participants se retrouvent dans la salle. Les règles exactes sont dans l’épopée."
+verify = "Entrer dans la salle avec Awa, puis essayer avec Didier."
+covers = ["EF-22", "RG-26", "RG-27"]
+okrs = []
+invariants = ["INV-2", "INV-4", "INV-5"]
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Les emails partent, même après une panne"
+description = "Les emails partent, même après une panne. Les règles exactes sont dans l’épopée."
+verify = "Arrêter Mailpit, réserver, relancer Mailpit et recevoir le rappel."
+covers = ["NOTIF-01", "EQ-06"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

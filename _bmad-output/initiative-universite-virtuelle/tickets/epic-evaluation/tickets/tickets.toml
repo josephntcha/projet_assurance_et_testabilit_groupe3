@@ -1,0 +1,29 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Un étudiant passe l’examen final"
+description = "Un étudiant passe l’examen final. Les règles exactes sont dans l’épopée."
+verify = "Écrire quatre questions, passer l’examen avec 8 points sur 10 et lire 80 %."
+covers = ["EF-14", "EF-15", "RG-15", "RG-16", "RG-17", "RG-33", "RG-36"]
+okrs = []
+invariants = ["INV-3", "INV-4"]
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Un étudiant hésitant passe le QCM d’orientation"
+description = "Un étudiant hésitant passe le QCM d’orientation. Les règles exactes sont dans l’épopée."
+verify = "Répondre au QCM de Mathématiques et ajouter un cours proposé."
+covers = ["EF-11", "EF-12", "EF-13", "RG-12", "RG-13"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

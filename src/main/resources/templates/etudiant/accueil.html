@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Accueil', 'accueil', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<h1>Bonjour <th:block sec:authentication="principal.prenom">Awa</th:block></h1>
+<div th:if="${param.bienvenue}"><th:block th:replace="~{morceaux :: avis('ok', 'Votre compte est actif', 'Choisissez un cursus ou un cours dans le catalogue pour commencer.')}"></th:block></div>
+<section th:if="${prochaine}" class="sombre bandeau deux" aria-labelledby="s1" style="border-radius: 14px; padding: 28px; align-items: center; gap: 24px" th:with="ouverte=${prochaine.salleOuverte(maintenant)}">
+<div style="flex: 0 0 auto; background: #FFFFFF; color: #12355B; border-radius: 8px; padding: 12px 20px; text-align: center"><div class="fort" th:text="${fr.jourRelatif(prochaine.debut, maintenant)}">Aujourd’hui</div><div class="num" style="font: 700 34px/1.1 var(--titre)" th:text="${fr.heure(prochaine.debut)}">10 h 00</div></div>
+<div class="pile-s" style="flex: 999 1 300px"><h2 id="s1" th:text="'Séance de tutorat : ' + ${prochaine.cours.titre}">Séance</h2><p th:text="${prochaine.plage.dureeMinutes} + ' minutes avec ' + ${prochaine.enseignant.nomComplet} + (${ouverte} ? '. La salle est ouverte depuis ' : '. La salle ouvre à ') + ${fr.heure(prochaine.ouvertureSalle)} + '.'">30 minutes</p></div>
+<a class="btn ocre" th:if="${ouverte}" th:href="@{/seances/{id}/salle(id=${prochaine.id})}"><svg width="20" height="20" aria-hidden="true"><use href="/icones.svg#video"/></svg>Rejoindre la salle</a>
+<a class="btn ocre" th:unless="${ouverte}" href="/seances">Voir mes séances</a>
+</section>
+<section class="panneau pile" th:if="${suivis.isEmpty() and parcours.isEmpty()}"><h2>Par où commencer ?</h2><p>Suivez un cursus déjà préparé, ou composez votre parcours cours par cours.</p><div class="rang"><a class="btn" href="/">Ouvrir le catalogue</a><a class="btn second" href="/parcours">Composer mon parcours</a></div></section>
+<section class="panneau pile" style="gap: 28px" th:each="s : ${suivis}">
+<div class="rang ecart"><div class="pile-s"><h2><a style="color: inherit" th:href="@{/cursus/{id}(id=${s.key.id})}" th:text="${s.key.titre}">Cursus</a></h2><p class="doux" th:text="${s.value.texte}">2 cours validés sur 5</p></div>
+<a class="btn" th:if="${s.value.prochaine != null}" th:href="@{/cours/{id}(id=${s.value.prochaine.coursId})}" th:text="'Continuer ' + ${s.value.prochaine.titre}">Continuer</a><span th:if="${s.value.estTermine()}"><th:block th:replace="~{morceaux :: etat('ok', 'ok', 'Cursus terminé')}"></th:block></span></div>
+<ol th:replace="~{morceaux :: ligne(${s.value}, ${s.value.etapes.size() > 6})}"></ol>
+</section>
+<div class="deux">
+<section class="large panneau pile" aria-labelledby="s3"><div class="rang ecart"><h2 id="s3">Mon parcours</h2><a href="/parcours">Modifier</a></div>
+<p th:if="${parcours.isEmpty()}">Votre parcours est vide. Ajoutez un cours du catalogue, ou passez un QCM d’orientation.</p>
+<ul class="liste" th:unless="${parcours.isEmpty()}"><li class="rang ecart" th:each="c : ${parcours}"><a class="fort" th:href="@{/cours/{id}(id=${c.etape.coursId})}" th:text="${c.etape.titre}">Cours</a>
+<span th:if="${c.seance != null}"><th:block th:replace="~{morceaux :: etat('info', 'heure', ${'Séance : ' + #strings.unCapitalize(fr.jourRelatif(c.seance.debut, maintenant)) + ', ' + fr.heure(c.seance.debut)})}"></th:block></span>
+<span th:if="${c.seance == null and c.examen.estEnAttente()}"><th:block th:replace="~{morceaux :: etat('attente', 'heure', ${'Examen dans ' + c.attenteHeures(maintenant) + ' h'})}"></th:block></span>
+<span th:if="${c.seance == null and c.etape.estValide()}"><th:block th:replace="~{morceaux :: etat('ok', 'ok', ${'Validé, ' + c.etape.note + ' %'})}"></th:block></span></li></ul></section>
+<section class="cote panneau pile" aria-labelledby="s4"><h2 id="s4">Score de discipline</h2>
+<th:block th:replace="~{morceaux :: score(${score})}"></th:block>
+<p class="petit"><th:block th:if="${score.retourLe != null}" th:text="'Retour à 50 le ' + ${fr.date(score.retourLe)} + '. '"></th:block>Sous 12 points, vous ne pouvez plus réserver.</p><a href="/seances">Voir pourquoi</a></section>
+</div>
+</main>
+</body>
+</html>

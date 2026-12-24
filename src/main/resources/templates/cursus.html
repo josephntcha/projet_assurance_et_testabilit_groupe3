@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page(${cursus.titre}, 'catalogue', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<nav aria-label="Fil d’Ariane"><ol class="fil"><li><a href="/">Catalogue</a></li><li><a th:href="@{/(domaine=${cursus.sousFiliere.domaine.id})}" th:text="${cursus.sousFiliere.domaine.nom}">Domaine</a></li><li th:text="${cursus.sousFiliere.nom}">Sous-filière</li><li aria-current="page" th:text="${cursus.titre}">Cursus</li></ol></nav>
+<div class="deux">
+<div class="large pile" style="gap: 28px"><div class="pile"><h1 th:text="${cursus.titre}">Cursus</h1><p th:text="${cursus.description}">Description</p></div>
+<th:block th:if="${inscrit}"><ol th:replace="~{morceaux :: ligne(${progression}, true)}"></ol></th:block>
+<ol th:unless="${inscrit}" class="ligne debout"><li th:each="c, rang : ${cursus.cours}"><span class="station" th:text="${rang.count}">1</span><span class="pile-s" style="gap: 2px"><a class="fort" th:href="@{/cours/{id}(id=${c.id})}" th:text="${c.titre}">Cours</a><span class="petit doux" th:text="'Par ' + ${c.enseignant.nomComplet}">Par</span></span></li></ol>
+<p class="doux" th:if="${cursus.cours.isEmpty()}">Ce cursus n’a pas encore de cours.</p></div>
+<aside class="cote panneau pile">
+<div class="pile" th:if="${inscrit}"><h2>Votre progression</h2><p><strong th:text="${progression.texte}">2 cours validés sur 5</strong></p><div class="jauge" role="img" th:aria-label="${progression.texte}"><span th:style="'width: ' + ${progression.pourcentage} + '%'"></span></div>
+<div th:if="${progression.estTermine()}"><th:block th:replace="~{morceaux :: avis('ok', 'Cursus terminé', 'Vous avez réussi tous les examens.')}"></th:block></div>
+<p th:unless="${progression.estTermine()}" th:text="'Le cursus est terminé quand tous les examens sont réussis (' + ${cursus.cours.size()} + '). Vous choisissez l’ordre des cours.'">Règle</p>
+<div th:each="c : ${communs}"><th:block th:replace="~{morceaux :: avis('info', ${c.key.titre + ' compte aussi ailleurs'}, ${'Il fait partie du cursus ' + c.value[0].titre + '. Vous ne repasserez pas l’examen.'})}"></th:block></div></div>
+<div class="pile" th:unless="${inscrit}"><h2>Suivre ce cursus</h2><p th:text="${cursus.cours.size()} + ' cours, dans l’ordre que vous voulez. Vous commencez tout de suite.'">5 cours</p>
+<form sec:authorize="hasRole('ETUDIANT')" th:action="@{/cursus/{id}/inscription(id=${cursus.id})}" method="post"><button class="btn">Commencer ce cursus</button></form>
+<a sec:authorize="isAnonymous()" class="btn" href="/connexion">Se connecter pour commencer</a></div></aside>
+</div>
+</main>
+</body>
+</html>

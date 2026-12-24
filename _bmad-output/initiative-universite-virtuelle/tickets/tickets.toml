@@ -1,0 +1,61 @@
+[[epic]]
+id = 1
+slug = "epic-comptes"
+title = "Chacun a un compte et les bons droits"
+description = "Étudiants, enseignants et administrateur se connectent, et un enseignant ne publie qu’une fois accepté."
+covers = ["CAP-1"]
+okrs = []
+
+[[epic]]
+id = 2
+slug = "epic-catalogue"
+title = "Le catalogue se lit sans compte"
+description = "Un visiteur trouve un cours publié, et seuls les inscrits ouvrent ses ressources."
+covers = ["CAP-2"]
+okrs = []
+after = [{ epic = 1, needs = "Chacun a un compte et les bons droits" }]
+
+[[epic]]
+id = 3
+slug = "epic-evaluation"
+title = "Les acquis se mesurent"
+description = "L’étudiant passe un examen corrigé tout de suite, et un QCM l’aide à choisir ses cours."
+covers = ["CAP-3"]
+okrs = []
+after = [{ epic = 2, needs = "Le catalogue se lit sans compte" }]
+
+[[epic]]
+id = 4
+slug = "epic-parcours"
+title = "L’étudiant suit son chemin"
+description = "Un cursus ou un parcours choisi montre une progression exacte."
+covers = ["CAP-4"]
+okrs = []
+after = [{ epic = 3, needs = "Les acquis se mesurent" }]
+
+[[epic]]
+id = 5
+slug = "epic-tutorat"
+title = "Une séance se réserve sans conflit"
+description = "L’étudiant réserve en quatre clics, et deux personnes n’obtiennent jamais le même créneau."
+covers = ["CAP-5"]
+okrs = ["OKR-1"]
+after = [{ epic = 2, needs = "Le catalogue se lit sans compte" }, { epic = 4, needs = "L’étudiant suit son chemin" }]
+
+[[epic]]
+id = 6
+slug = "epic-salle-et-rappels"
+title = "Chacun arrive à l’heure dans la bonne salle"
+description = "La salle s’ouvre aux deux participants seulement, et un rappel arrive à chacun."
+covers = ["CAP-6"]
+okrs = []
+after = [{ epic = 5, needs = "Une séance se réserve sans conflit" }]
+
+[[epic]]
+id = 7
+slug = "epic-qualite-et-livraison"
+title = "Le groupe évaluateur installe et contrôle tout"
+description = "L’application démarre avec Docker, et chaque exigence a une preuve."
+covers = ["CAP-7"]
+okrs = ["OKR-2", "OKR-3", "OKR-4"]
+after = [{ epic = 6, needs = "Chacun arrive à l’heure dans la bonne salle" }]

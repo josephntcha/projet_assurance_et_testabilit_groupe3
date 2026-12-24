@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Disponibilités', 'disponibilites', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<h1>Vos disponibilités</h1>
+<div th:if="${publiee}"><th:block th:replace="~{morceaux :: avis('ok', 'Plage publiée', 'Les étudiants inscrits à vos cours peuvent réserver.')}"></th:block></div>
+<th:block th:replace="~{morceaux :: messages}"></th:block>
+<div class="deux">
+<form class="large panneau pile" style="gap: 22px" th:action="@{/disponibilites}" method="post" data-publier><h2>Ajouter une plage</h2>
+<fieldset><legend style="margin-bottom: 10px">Répétition</legend><div class="deux" style="gap: 12px"><label class="choix" style="flex: 1 1 200px"><input type="radio" name="ponctuelle" value="false" th:checked="${!saisie.ponctuelle}"><span>Chaque semaine</span></label><label class="choix" style="flex: 1 1 200px"><input type="radio" name="ponctuelle" value="true" th:checked="${saisie.ponctuelle}"><span>Une seule date</span></label></div></fieldset>
+<div class="deux" style="gap: 16px"><div class="champ" style="flex: 1 1 170px" data-jour><label for="jour">Jour</label><select id="jour" name="jour"><option th:each="j : ${jours}" th:value="${j}" th:text="${fr.majuscule(fr.nomDuJour(j))}" th:selected="${saisie.jour == j}">Lundi</option></select></div>
+<div class="champ" style="flex: 1 1 120px"><label for="deb">De</label><input id="deb" name="de" type="time" required th:value="${saisie.de}"></div><div class="champ" style="flex: 1 1 120px"><label for="fin">À</label><input id="fin" name="a" type="time" required th:value="${saisie.a}"></div>
+<div class="champ" style="flex: 1 1 170px"><label for="jq" data-libelle-date>Jusqu’au, ou date unique</label><input id="jq" name="date" type="date" required th:value="${saisie.date}"></div></div>
+<fieldset><legend style="margin-bottom: 10px">Durée d’un créneau</legend><div class="deux" style="gap: 12px"><label class="choix" style="flex: 1 1 200px"><input type="radio" name="duree" value="30" th:checked="${saisie.duree != 60}"><span>30 minutes</span></label><label class="choix" style="flex: 1 1 200px"><input type="radio" name="duree" value="60" th:checked="${saisie.duree == 60}"><span>1 heure</span></label></div></fieldset>
+<div aria-live="polite" class="pile" style="gap: 10px"><strong data-apercu></strong><div class="rang" data-heures></div></div>
+<button class="btn" style="align-self: flex-start">Publier la plage</button></form>
+<section class="cote pile"><h2>Plages publiées</h2><p class="doux" th:if="${plages.isEmpty()}">Aucune plage à venir.</p><ul class="panneau liste liste-panneau" th:unless="${plages.isEmpty()}"><li class="pile-s" th:each="p : ${plages}"><strong th:text="${fr.majuscule(p.description)}">Jeudi de 14 h 00 à 15 h 30</strong><span class="petit" th:text="(${p.estHebdomadaire()} ? 'Chaque semaine jusqu’au ' + ${fr.date(p.dateFin)} : 'Une seule date') + ', ' + (${p.dureeMinutes} == 60 ? '1 heure' : '30 minutes')">Chaque semaine</span></li></ul></section></div>
+</main>
+</body>
+</html>

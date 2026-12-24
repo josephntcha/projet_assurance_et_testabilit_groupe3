@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Nouveau mot de passe', '', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile etroit">
+<h1>Nouveau mot de passe</h1>
+<div th:if="${change}" class="pile"><div th:replace="~{morceaux :: avis('ok', 'Mot de passe changé', 'Le lien reçu par email ne fonctionne plus.')}"></div><a class="btn" href="/connexion">Se connecter</a></div>
+<th:block th:unless="${change}">
+<div class="pile" th:unless="${lienValide}"><div th:replace="~{morceaux :: avis('erreur', 'Ce lien ne fonctionne plus. Demandez-en un nouveau.', 'Il a plus de 30 minutes, ou il a déjà servi.')}"></div><a class="btn" href="/mot-de-passe/oubli">Demander un nouveau lien</a></div>
+<th:block th:if="${lienValide}">
+<th:block th:replace="~{morceaux :: messages}"></th:block>
+<form class="panneau pile" style="gap: 20px" th:action="@{/mot-de-passe/nouveau}" method="post"><input type="hidden" name="jeton" th:value="${jeton}">
+<div class="champ"><label for="nm">Nouveau mot de passe</label><input id="nm" name="motDePasse" type="password" autocomplete="new-password" aria-describedby="nm-a" minlength="12" required><span id="nm-a" class="aide">12 caractères au minimum. Une phrase courte convient très bien.</span>
+<label class="rang" style="font-weight: 400; min-height: 44px"><input type="checkbox" class="case" data-voir="nm"> Afficher le mot de passe</label></div>
+<button class="btn">Changer le mot de passe</button></form></th:block></th:block></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Un enseignant publie un cours complet"
+description = "Un enseignant publie un cours complet. Les règles exactes sont dans l’épopée."
+verify = "Publier un cours avec un PDF et un lien, puis le voir sans être connecté."
+covers = ["EF-05", "RG-04", "RG-05", "RG-06", "RG-30"]
+okrs = []
+invariants = ["INV-2"]
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "L’administrateur range les cours et le visiteur les parcourt"
+description = "L’administrateur range les cours et le visiteur les parcourt. Les règles exactes sont dans l’épopée."
+verify = "Ranger un cours dans deux cursus, changer l’ordre, puis parcourir le domaine."
+covers = ["EF-04", "EF-06", "EF-07", "RG-03", "RG-29", "RG-39"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

@@ -1,0 +1,67 @@
+name: universite-virtuelle
+
+services:
+  app:
+    build: .
+    image: universite-virtuelle
+    depends_on:
+      base:
+        condition: service_healthy
+    environment:
+      UV_BASE_URL: jdbc:postgresql://base:5432/uv
+      UV_BASE_MDP: ${UV_BASE_MDP:-uv-demo}
+      UV_ADRESSE: ${UV_ADRESSE:-http://localhost:${UV_PORT:-8080}}
+      UV_SECRET_JETON: ${UV_SECRET_JETON:-}
+      UV_EMAIL_HOTE: courrier
+      UV_VIDEO: ${UV_VIDEO:-simulee}
+      UV_JAAS_APP_ID: ${UV_JAAS_APP_ID:-}
+      UV_JAAS_KEY_ID: ${UV_JAAS_KEY_ID:-}
+      UV_JAAS_CLE: ${UV_JAAS_CLE:-}
+    ports:
+      - "${UV_PORT:-8080}:8080"
+    volumes:
+      - fichiers:/donnees/fichiers
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  base:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: uv
+      POSTGRES_USER: uv
+      POSTGRES_PASSWORD: ${UV_BASE_MDP:-uv-demo}
+    volumes:
+      - base:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uv -d uv"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Boîte email de démonstration : tous les messages s'ouvrent sur http://localhost:8025
+  courrier:
+    image: axllent/mailpit:latest
+    ports:
+      - "${UV_PORT_EMAIL:-8025}:8025"
+    restart: unless-stopped
+
+  # Test de charge : npm run charge (ne démarre jamais avec les autres services)
+  charge:
+    image: grafana/k6:latest
+    profiles: [charge]
+    environment:
+      UV_ADRESSE: http://app:8080
+    volumes:
+      - ./tests/charge.js:/charge.js:ro
+    command: ["run", "/charge.js"]
+
+volumes:
+  base:
+  fichiers:

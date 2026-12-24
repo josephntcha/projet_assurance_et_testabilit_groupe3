@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Examen final', 'parcours', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile-s"><a th:href="@{/cours/{id}(id=${cours.id})}" th:text="'Retour à ' + ${cours.titre}">Retour</a><h1 th:text="'Examen final : ' + ${cours.titre}">Examen final</h1><p class="doux" th:if="${enCours}" th:text="'Tentative ' + ${etat.derniere} + ' sur 3. Réussi à partir de 50 % des points.'">Tentative</p></div>
+<form class="panneau pile moyen" style="gap: 22px" th:if="${enCours}" th:action="@{/tentatives/{id}(id=${tentative.id})}" method="post" data-qcm>
+<th:block th:replace="~{morceaux :: qcm(${tentative.questions}, false, 'Terminer l’examen', 'Une question sans réponse vaut 0 point. Complétez, ou cliquez encore pour terminer.')}"></th:block></form>
+<section class="panneau pile moyen" style="gap: 20px" role="status" th:unless="${enCours}" th:with="ok=${etat.estValide()}, manque=${note.total - 2 * note.points}">
+<div class="rang" style="gap: 20px"><span class="num" style="font: 700 64px/1 var(--titre); color: #12355B" th:text="${note.pourcentage} + ' %'">80 %</span><span class="pile-s"><h2 th:text="${ok} ? 'Cours validé' : (${tentative.estRendue()} ? 'Pas encore validé' : 'Tentative abandonnée')">Cours validé</h2><span th:text="${note.points} + ' points sur ' + ${note.total} + (${etat.meilleure.pourcentage} > ${note.pourcentage} ? ', meilleure note : ' + ${etat.meilleure.pourcentage} + ' %' : '')">8 points sur 10</span></span></div>
+<p th:if="${ok}" th:text="'Votre note est enregistrée. ' + (${etat.estOuvert()} ? 'Vous pouvez encore l’améliorer avec ' + (${etat.restantes} == 1 ? 'la tentative restante' : 'les ' + ${etat.restantes} + ' tentatives restantes') + ' : la meilleure est gardée.' : 'L’examen est maintenant fermé.')">Suite</p>
+<p th:unless="${ok}" th:text="(${etat.estOuvert()} ? 'Vous pouvez utiliser ' + (${etat.restantes} == 1 ? 'la tentative restante' : 'les ' + ${etat.restantes} + ' tentatives restantes') + '. Après 3 échecs, il faut attendre 48 heures.' : 'Vous avez utilisé vos 3 tentatives. L’examen rouvre le ' + ${etat.ouvreLe != null ? fr.quand(etat.ouvreLe) : ''} + '.')">Suite</p>
+<div class="rang"><a class="btn" th:if="${ok}" href="/accueil">Voir ma progression</a><a class="btn" th:unless="${ok}" th:href="@{/cours/{id}(id=${cours.id})}">Revoir les ressources</a><a class="btn second" th:if="${etat.estOuvert()}" th:href="@{/cours/{id}/examen(id=${cours.id})}" th:text="'Utiliser la tentative ' + ${etat.prochaine}">Utiliser la tentative 2</a></div></section>
+</main>
+</body>
+</html>

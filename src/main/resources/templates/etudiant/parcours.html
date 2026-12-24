@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Mon parcours', 'parcours', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile-s"><h1>Mon parcours</h1><p class="doux">Ajoutez ou retirez des cours quand vous voulez. Une note obtenue reste acquise.</p></div>
+<div th:if="${ajoute}"><th:block th:replace="~{morceaux :: avis('ok', ${ajoute + ' est ajouté à votre parcours.'}, null)}"></th:block></div>
+<div th:if="${retire}" class="avis ok" role="status"><svg width="22" height="22" aria-hidden="true"><use href="/icones.svg#ok"/></svg><div><strong th:text="${retire} + ' est retiré de votre parcours.'">Retiré</strong><span th:if="${seanceGardee}" th:text="'Votre séance ' + ${seanceGardee} + ' reste prévue. Vous pouvez l’annuler dans Tutorat.'">Séance</span>
+<form th:action="@{/parcours/{id}/ajout(id=${retireId})}" method="post"><button class="btn second petit">Annuler le retrait</button></form></div></div>
+<div class="deux">
+<section class="large pile"><h2 th:text="${suivis.size()} + ' cours'">3 cours</h2>
+<p class="panneau" th:if="${suivis.isEmpty()}" style="max-width: none">Votre parcours est vide. Ajoutez un cours du catalogue, ou passez un QCM d’orientation.</p>
+<ul class="panneau liste liste-panneau" th:unless="${suivis.isEmpty()}">
+<li class="rang ecart" th:each="c : ${suivis}"><div class="pile-s couper"><a class="fort" th:href="@{/cours/{id}(id=${c.etape.coursId})}" th:text="${c.etape.titre}">Cours</a>
+<span class="petit doux" th:text="${c.seance != null} ? 'Séance de tutorat : ' + ${#strings.unCapitalize(fr.jourRelatif(c.seance.debut, maintenant))} + ' à ' + ${fr.heure(c.seance.debut)} : (${c.etape.estValide()} ? 'Validé, ' + ${c.etape.note} + ' %' : (${c.examen.estEnAttente()} ? 'Examen de nouveau ouvert dans ' + ${c.attenteHeures(maintenant)} + ' h' : (${c.examen.dejaCommencees} > 0 ? 'Examen à repasser' : 'À commencer')))">État</span></div>
+<form th:action="@{/parcours/{id}/retrait(id=${c.etape.coursId})}" method="post"><button class="btn second petit" th:aria-label="'Retirer ' + ${c.etape.titre}">Retirer</button></form></li></ul></section>
+<aside class="cote pile" style="gap: 24px"><section class="panneau pile"><h2>Ajouter un cours</h2><form class="pile" action="/parcours" method="get" role="search"><div class="champ"><label for="aj">Nom du cours</label><input id="aj" name="q" type="search" list="cours-publies" th:value="${q}" maxlength="200" autocomplete="off"><datalist id="cours-publies"><option th:each="p : ${publies}" th:value="${p.titre}"></option></datalist></div><button class="btn second">Chercher</button></form>
+<p role="status" th:if="${!q.isBlank() and trouves.isEmpty()}">Aucun cours publié ne porte ce nom. Essayez un autre mot.</p>
+<div class="pile" th:each="t : ${trouves}" th:with="deja=${#lists.contains(dejaAjoutes, t.key.id)}"><h3 class="couper" th:text="${t.key.titre}">Cours</h3>
+<div th:if="${!deja and !t.value.isEmpty()}"><th:block th:replace="~{morceaux :: avis('alerte', ${'Prérequis manquant : ' + #strings.listJoin(t.value, ', ')}, 'Vous pouvez quand même ajouter ce cours. Il sera plus difficile à suivre.')}"></th:block></div>
+<form th:action="@{/parcours/{id}/ajout(id=${t.key.id})}" method="post"><button class="btn" th:disabled="${deja}" th:text="${deja} ? 'Déjà dans votre parcours' : (${t.value.isEmpty()} ? 'Ajouter' : 'Ajouter quand même')" th:aria-label="(${deja} ? 'Déjà dans votre parcours : ' : (${t.value.isEmpty()} ? 'Ajouter ' : 'Ajouter quand même ')) + ${t.key.titre}">Ajouter</button></form></div></section>
+<section class="panneau pile" id="orientation"><h2>QCM d’orientation</h2><p>Facultatif et sans note. Choisissez un domaine : on vous propose les cours que vous ne maîtrisez pas encore.</p><ul class="pile-s"><li th:each="d : ${domaines}"><a style="display: inline-flex; min-height: 32px; align-items: center" th:href="@{/orientation/{id}(id=${d.id})}" th:text="${d.nom}">Domaine</a></li></ul></section></aside></div>
+</main>
+</body>
+</html>

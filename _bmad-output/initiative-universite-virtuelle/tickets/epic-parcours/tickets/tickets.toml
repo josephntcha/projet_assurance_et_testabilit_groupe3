@@ -1,0 +1,29 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Un étudiant suit un cursus et voit sa progression"
+description = "Un étudiant suit un cursus et voit sa progression. Les règles exactes sont dans l’épopée."
+verify = "Commencer un cursus de cinq cours et valider un cours commun à deux cursus."
+covers = ["EF-08", "EF-10", "RG-07", "RG-09", "RG-10", "RG-11", "RG-14"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Un étudiant compose son parcours"
+description = "Un étudiant compose son parcours. Les règles exactes sont dans l’épopée."
+verify = "Ajouter un cours sans son prérequis, le retirer, puis le remettre."
+covers = ["EF-09", "RG-08", "RG-31", "RG-32"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

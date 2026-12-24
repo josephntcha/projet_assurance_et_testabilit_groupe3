@@ -1,0 +1,59 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Un enseignant publie ses disponibilités"
+description = "Un enseignant publie ses disponibilités. Les règles exactes sont dans l’épopée."
+verify = "Publier le mercredi de 8 h à 10 h, puis une plage qui la chevauche."
+covers = ["EF-16", "RG-28"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Un étudiant réserve et annule une séance"
+description = "Un étudiant réserve et annule une séance. Les règles exactes sont dans l’épopée."
+verify = "Lancer 100 fois deux réservations du même créneau."
+covers = ["EF-17", "EF-18", "RG-18", "RG-19", "RG-20", "RG-38", "ENF-05"]
+okrs = ["OKR-1"]
+invariants = ["INV-1"]
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Un enseignant annule un créneau"
+description = "Un enseignant annule un créneau. Les règles exactes sont dans l’épopée."
+verify = "Annuler un créneau réservé et lire l’email de l’étudiant."
+covers = ["EF-19", "RG-21"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [2]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Le score mesure le sérieux de l’étudiant"
+description = "Le score mesure le sérieux de l’étudiant. Les règles exactes sont dans l’épopée."
+verify = "Noter une absence, voir 32 points, puis l’annuler."
+covers = ["EF-20", "EF-21", "RG-22", "RG-23", "RG-24", "RG-25", "RG-34", "RG-37"]
+okrs = []
+invariants = ["INV-4"]
+context = ["_bmad-output/initiative-universite-virtuelle/arch-spine-universite-virtuelle/arch-spine-universite-virtuelle.md"]
+after = [2]
+hitl = false
+risk = "medium"
+refine = true

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Mot de passe oublié', '', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile etroit">
+<h1>Mot de passe oublié</h1>
+<form class="panneau pile" style="gap: 20px" th:unless="${envoye}" th:action="@{/mot-de-passe/oubli}" method="post"><p>Indiquez votre email. Vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+<div class="champ"><label for="mo">Email</label><input id="mo" name="email" type="email" autocomplete="email" maxlength="200" required></div>
+<button class="btn">Recevoir le lien</button></form>
+<div th:if="${envoye}"><th:block th:replace="~{morceaux :: avis('ok', 'Regardez votre boîte email', ${'Si un compte existe avec ' + email + ', un lien vient de partir. Il est valable 30 minutes.'})}"></th:block></div>
+<p><a href="/connexion">Retour à la connexion</a></p></div>
+</main>
+</body>
+</html>

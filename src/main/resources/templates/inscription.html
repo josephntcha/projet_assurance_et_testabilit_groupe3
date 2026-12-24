@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Créer un compte', '', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile" style="max-width: 620px; margin: 0 auto; width: 100%; gap: 24px" th:with="ens=${role.name() == 'ENSEIGNANT'}">
+<h1>Créer un compte</h1>
+<th:block th:replace="~{morceaux :: messages}"></th:block>
+<form class="panneau pile" style="gap: 22px" th:unless="${envoye}" th:action="@{/inscription}" method="post" enctype="multipart/form-data" data-inscription>
+<fieldset><legend style="margin-bottom: 10px">Vous êtes</legend><div class="deux" style="gap: 12px">
+<label class="choix" style="flex: 1 1 220px"><input type="radio" name="role" value="ETUDIANT" th:checked="${!ens}"><span><strong>Étudiant</strong><br><span class="aide">Je suis des cours</span></span></label>
+<label class="choix" style="flex: 1 1 220px"><input type="radio" name="role" value="ENSEIGNANT" th:checked="${ens}"><span><strong>Enseignant</strong><br><span class="aide">Je publie des cours</span></span></label></div></fieldset>
+<div class="deux" style="gap: 16px"><div class="champ" style="flex: 1 1 200px"><label for="pre">Prénom</label><input id="pre" name="prenom" type="text" autocomplete="given-name" th:value="${prenom}" maxlength="100" required></div><div class="champ" style="flex: 1 1 200px"><label for="nom">Nom</label><input id="nom" name="nom" type="text" autocomplete="family-name" th:value="${nom}" maxlength="100" required></div></div>
+<div class="champ"><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" th:value="${email}" maxlength="200" aria-describedby="em-aide" required><span id="em-aide" class="aide" data-texte-etudiant="On vous y envoie un lien pour confirmer le compte." data-texte-enseignant="Vous y recevrez la réponse de l’administrateur." th:text="${ens} ? 'Vous y recevrez la réponse de l’administrateur.' : 'On vous y envoie un lien pour confirmer le compte.'">Aide</span></div>
+<div class="champ"><label for="mp">Mot de passe</label><input id="mp" name="motDePasse" type="password" autocomplete="new-password" aria-describedby="mp-a" minlength="12" required><span id="mp-a" class="aide">12 caractères au minimum. Une phrase courte convient très bien.</span>
+<label class="rang" style="font-weight: 400; min-height: 44px"><input type="checkbox" class="case" data-voir="mp"> Afficher le mot de passe</label></div>
+<div class="champ" data-diplomes><label for="dip">Diplômes et certifications</label><input id="dip" name="diplomes" type="file" multiple accept="application/pdf" aria-describedby="dip-a"><span id="dip-a" class="aide">Pour un compte enseignant. Fichiers PDF de 10 Mo au maximum. Seuls vous et l’administrateur pourrez les voir.</span></div>
+<button class="btn" data-texte-etudiant="Créer mon compte" data-texte-enseignant="Envoyer ma demande" th:text="${ens} ? 'Envoyer ma demande' : 'Créer mon compte'">Créer mon compte</button>
+</form>
+<th:block th:if="${envoye}">
+<div th:unless="${ens}"><th:block th:replace="~{morceaux :: avis('ok', 'Ouvrez votre boîte email', ${'Cliquez sur le lien envoyé à ' + email + ' pour activer votre compte.'})}"></th:block></div>
+<div th:if="${ens}"><th:block th:replace="~{morceaux :: avis('ok', 'Demande envoyée', ${'L’administrateur étudie vos diplômes. Vous recevrez sa réponse à ' + email + '.'})}"></th:block></div></th:block>
+<p>Déjà inscrit ? <a href="/connexion">Se connecter</a></p>
+</div>
+</main>
+</body>
+</html>

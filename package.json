@@ -1,0 +1,14 @@
+{
+  "name": "universite-virtuelle-tests",
+  "private": true,
+  "description": "Tests de bout en bout (niveau B) de l'Université virtuelle",
+  "scripts": {
+    "test": "playwright test",
+    "mesures": "node outils/mesures.mjs",
+    "charge": "docker compose --profile charge run --rm charge"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  }
+}

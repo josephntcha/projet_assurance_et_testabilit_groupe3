@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page(${cours.titre}, 'catalogue', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<nav aria-label="Fil d’Ariane"><ol class="fil"><li><a href="/">Catalogue</a></li><li th:unless="${cursus.isEmpty()}"><a th:href="@{/cursus/{id}(id=${cursus[0].id})}" th:text="${cursus[0].titre}">Cursus</a></li><li th:if="${cursus.isEmpty()}">Autres cours</li><li aria-current="page" th:text="${cours.titre}">Cours</li></ol></nav>
+<div th:unless="${cours.estPublie()}"><th:block th:replace="~{morceaux :: avis('alerte', 'Brouillon', 'Vous seul voyez cette page. Publiez le cours pour l’ouvrir aux étudiants.')}"></th:block></div>
+<div class="deux">
+<div class="large pile" style="gap: 32px">
+<div class="pile"><h1 class="couper" th:text="${cours.titre}">Cours</h1><p>Par <strong th:text="${cours.enseignant.nomComplet}">Koffi Dossou</strong></p><p class="couper" style="white-space: pre-line" th:text="${cours.description}">Description</p>
+<div class="rang" th:if="${inscrit}"><span th:replace="~{morceaux :: etat('ok', 'ok', 'Cours suivi')}"></span><span class="petit" th:if="${etat.estValide()}" th:text="'Validé, ' + ${etat.meilleure.pourcentage} + ' %'">Validé</span></div></div>
+<section class="pile" th:unless="${cours.prerequis.isEmpty() and cours.prerequisExternes.isEmpty()}"><h2>Prérequis</h2><ul class="panneau liste liste-panneau">
+<li class="rang ecart" th:each="p : ${cours.prerequis}"><a class="fort" th:href="@{/cours/{id}(id=${p.id})}" th:text="${p.titre}">Cours</a><th:block th:if="${manquants != null}"><span th:unless="${#lists.contains(manquants, p.titre)}"><th:block th:replace="~{morceaux :: etat('ok', 'ok', 'Validé')}"></th:block></span><span th:if="${#lists.contains(manquants, p.titre)}"><th:block th:replace="~{morceaux :: etat('attente', 'alerte', 'Pas encore validé')}"></th:block></span></th:block></li>
+<li class="rang ecart" th:each="p : ${cours.prerequisExternes}"><span><th:block th:text="${p}">Titre</th:block> <span class="doux petit">(hors plateforme)</span></span></li></ul></section>
+<section class="pile"><h2>Ressources</h2>
+<p class="doux" th:if="${cours.ressources.isEmpty()}">Aucune ressource pour le moment.</p>
+<ul class="panneau liste liste-panneau" th:unless="${cours.ressources.isEmpty()}"><li class="rang" th:each="r : ${cours.ressources}"><svg width="20" height="20" aria-hidden="true"><use th:href="${r.estPdf()} ? '/icones.svg#pdf' : '/icones.svg#lien'"/></svg>
+<a th:if="${ressourcesOuvertes}" class="fort couper" target="_blank" rel="noopener" th:href="@{/ressources/{id}(id=${r.id})}" th:text="${r.titre}">Ressource</a><span th:unless="${ressourcesOuvertes}" class="fort couper" th:text="${r.titre}">Ressource</span><span class="doux petit" th:text="${r.type}">PDF</span></li></ul>
+<p class="doux petit" th:unless="${ressourcesOuvertes or cours.ressources.isEmpty()}">Inscrivez-vous à ce cours pour ouvrir ses ressources.</p></section>
+</div>
+<aside class="cote pile" style="gap: 24px">
+<section class="panneau pile" th:if="${etat != null and !inscrit}"><h2>Suivre ce cours</h2>
+<div th:unless="${manquants.isEmpty()}"><th:block th:replace="~{morceaux :: avis('alerte', ${'Prérequis manquant : ' + #strings.listJoin(manquants, ', ')}, 'Vous pouvez quand même ajouter ce cours. Il sera plus difficile à suivre.')}"></th:block></div>
+<form th:action="@{/parcours/{id}/ajout(id=${cours.id})}" method="post"><button class="btn" th:text="${manquants.isEmpty()} ? 'Ajouter à mon parcours' : 'Ajouter quand même'">Ajouter</button></form></section>
+<section class="panneau pile" th:if="${inscrit}"><h2>Examen final</h2>
+<p th:unless="${aExamen}">L’enseignant n’a pas encore écrit l’examen.</p>
+<th:block th:if="${aExamen}"><p th:if="${etat.estOuvert()}">Réussi à partir de 50 %. Il vous reste <strong th:text="${etat.restantes} + (${etat.restantes} > 1 ? ' tentatives sur 3' : ' tentative sur 3')">3 tentatives sur 3</strong>, et la meilleure note est gardée.</p>
+<p th:if="${etat.estEnAttente()}">Vous avez utilisé vos 3 tentatives. L’examen rouvre le <strong th:text="${fr.quand(etat.ouvreLe)}">14 janvier à 16 h 20</strong>.</p>
+<p th:unless="${etat.estOuvert() or etat.estEnAttente()}">Cours validé à <strong th:text="${etat.meilleure.pourcentage} + ' %'">60 %</strong>. Vos 3 tentatives sont utilisées : l’examen est fermé.</p>
+<a class="btn" th:if="${etat.estOuvert()}" th:href="@{/cours/{id}/examen(id=${cours.id})}" th:text="${etat.estValide()} ? 'Améliorer ma note' : 'Passer l’examen'">Passer l’examen</a></th:block></section>
+<section class="panneau pile" th:if="${cours.estPublie()}" sec:authorize="isAnonymous() or hasRole('ETUDIANT')"><h2>Besoin d’aide ?</h2><p th:text="'Réservez une séance en visio avec ' + ${cours.enseignant.nomComplet} + '.'">Réservez</p>
+<a class="btn second" th:if="${inscrit or etat == null}" th:href="@{/cours/{id}/creneaux(id=${cours.id})}">Réserver une séance</a><p class="petit doux" th:if="${etat != null and !inscrit}">Suivez d’abord ce cours.</p></section>
+</aside></div>
+</main>
+</body>
+</html>

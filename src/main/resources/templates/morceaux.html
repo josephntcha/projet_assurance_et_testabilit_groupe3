@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Un avis : icône, titre et texte. type : info, ok, alerte ou erreur */-->
+<div th:fragment="avis(type, titre, texte)" class="avis" th:classappend="${type == 'info' ? '' : type}" th:role="${type == 'erreur' ? 'alert' : (type == 'ok' ? 'status' : null)}">
+<svg width="22" height="22" aria-hidden="true"><use th:href="'/icones.svg#' + ${type == 'erreur' ? 'alerte' : type}"/></svg><div><strong th:text="${titre}">Titre</strong><span th:if="${texte}" th:text="${texte}">Texte</span></div></div>
+
+<!--/* En haut de chaque page : réussite, refus ou email non parti */-->
+<th:block th:fragment="messages">
+<div th:if="${reussite}"><th:block th:replace="~{morceaux :: avis('ok', ${reussite}, ${detail})}"></th:block></div>
+<div th:if="${refus}"><th:block th:replace="~{morceaux :: avis('erreur', ${refus.cause()}, ${refus.aide()})}"></th:block></div>
+<div th:if="${emailNonParti}" role="status"><div th:replace="~{morceaux :: avis('alerte', 'L’email n’a pas pu partir', 'Votre action est bien enregistrée. Seul le message n’a pas été envoyé.')}"></div></div>
+</th:block>
+
+<!--/* Une étiquette d'état : toujours une icône et un mot */-->
+<span th:fragment="etat(type, icone, texte)" class="etat" th:classappend="${type}"><svg width="16" height="16" aria-hidden="true"><use th:href="'/icones.svg#' + ${icone}"/></svg><th:block th:text="${texte}">État</th:block></span>
+
+<!--/* Le cursus vu comme un trajet : une station par cours */-->
+<ol th:fragment="ligne(progression, debout)" class="ligne" th:classappend="${debout ? 'debout' : ''}">
+<li th:each="e, rang : ${progression.etapes}" th:with="ici=${progression.prochaine != null and progression.prochaine.coursId == e.coursId}" th:classappend="${e.estValide() ? 'fait' : (ici ? 'ici' : '')}" th:attr="aria-current=${ici ? 'step' : null}">
+<span class="station"><svg th:if="${e.estValide()}" width="20" height="20" aria-hidden="true"><use href="/icones.svg#ok"/></svg><th:block th:unless="${e.estValide()}" th:text="${rang.count}">1</th:block></span>
+<span class="pile-s" style="gap: 2px"><a class="fort" th:href="@{/cours/{id}(id=${e.coursId})}" th:text="${e.titre}">Cours</a><span class="petit doux" th:text="${e.estValide() ? 'Validé, ' + e.note + ' %' : (ici ? 'En cours' : 'À suivre')}">À suivre</span></span></li></ol>
+
+<!--/* Le score de discipline */-->
+<th:block th:fragment="score(score)"><p><span class="num chiffre" th:text="${score.points}">50</span> sur 50</p>
+<div class="jauge" role="img" th:aria-label="${score.points} + ' points sur 50'"><span th:style="'width: ' + ${score.pourcentage} + '%'"></span></div></th:block>
+
+<!--/* Les questions d'un QCM. Sans JavaScript, elles s'affichent toutes ; avec, une par une */-->
+<th:block th:fragment="qcm(questions, orientation, terminer, alerteVide)">
+<div class="pile-s" data-avancee hidden><div class="rang ecart"><span class="fort" data-rang role="status"></span><span class="doux" data-info></span></div><div class="jauge" aria-hidden="true"><span></span></div></div>
+<fieldset class="pile question" th:each="q, rang : ${questions}" th:data-info="${orientation ? 'Cours : ' + q.cours.titre : q.points + (q.points > 1 ? ' points' : ' point')}">
+<legend class="question" th:text="${q.enonce}">Question</legend>
+<label class="choix" th:each="p : ${q.propositions}"><input type="radio" th:name="'q' + ${q.id}" th:value="${p.numero}"><span class="couper" th:text="${p.texte}">Réponse</span></label></fieldset>
+<div role="alert"><div class="avis alerte" data-manque hidden><svg width="22" height="22" aria-hidden="true"><use href="/icones.svg#alerte"/></svg><div><strong></strong><span th:text="${alerteVide}">Complétez.</span></div></div></div>
+<div class="rang ecart"><button type="button" class="btn second" data-precedente hidden>Question précédente</button><button type="button" class="btn" data-suivante hidden>Question suivante</button><button class="btn" data-terminer th:text="${terminer}">Terminer</button></div>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Catalogue', 'catalogue', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" tabindex="-1">
+<section class="sombre bandeau">
+<div style="max-width: 1168px; margin: 0 auto; padding: 64px 24px 56px; display: flex; flex-direction: column; gap: 48px">
+<div class="deux" style="align-items: flex-end">
+<div class="large pile" style="gap: 18px">
+<h1 style="font-size: clamp(34px, 5vw, 56px); max-width: 15ch">Avancez cours après cours, avec un enseignant</h1>
+<p style="font-size: 19px">Suivez un cursus ou composez votre parcours. Passez l’examen de chaque cours, et réservez une séance en visio quand vous bloquez.</p>
+</div>
+<form class="cote champ" action="/" method="get" role="search" style="flex-basis: 380px">
+<label for="q">Rechercher un cours</label>
+<div style="display: flex; gap: 8px"><input id="q" name="q" type="search" placeholder="Ex. : Statistiques 1" th:value="${q}" maxlength="200" style="flex: 1; min-width: 0"><button class="btn ocre">Rechercher</button></div>
+</form>
+</div>
+<div class="pile" style="gap: 20px" th:if="${vedette}">
+<p>Un cursus se suit comme un trajet : <a th:href="@{/cursus/{id}(id=${vedette.id})}" style="color: #FFFFFF; font-weight: 700" th:text="${vedette.titre} + ', ' + ${vedette.cours.size()} + ' cours'">Analyse de données, 5 cours</a></p>
+<ol class="ligne" style="--trait: #F2B134; --filet: #F2B134">
+<li th:each="c, rang : ${vedette.cours}"><span class="station" style="border-color: #F2B134; color: #10233B" th:text="${rang.count}">1</span><span class="fort couper" th:text="${c.titre}">Cours</span></li>
+</ol>
+</div>
+</div>
+</section>
+<div class="page">
+<section class="pile" th:if="${resultats != null}" aria-labelledby="res"><h2 id="res" th:text="${resultats.isEmpty()} ? 'Aucun cours trouvé' : ${resultats.size()} + ' cours trouvé' + (${resultats.size()} > 1 ? 's' : '')">Résultats</h2>
+<p th:if="${resultats.isEmpty()}">Essayez un autre mot, ou parcourez les domaines ci-dessous.</p>
+<ul class="panneau liste liste-panneau" th:unless="${resultats.isEmpty()}"><li class="rang ecart" th:each="c : ${resultats}"><div class="pile-s couper"><a class="fort" style="font-size: 19px" th:href="@{/cours/{id}(id=${c.id})}" th:text="${c.titre}">Cours</a><span class="doux petit" th:text="'Par ' + ${c.enseignant.nomComplet}">Par</span></div></li></ul></section>
+<div class="rang ecart" id="d"><h2 style="font-size: 32px">Catalogue</h2>
+<nav class="nav domaines" aria-label="Domaines" style="margin: 0"><a th:each="d : ${domaines}" th:href="@{/(domaine=${d.id})} + '#d'" th:attr="aria-current=${domaine != null and d.id == domaine.id ? 'true' : null}" th:text="${d.nom}">Mathématiques</a></nav></div>
+<div class="deux">
+<div class="large pile" style="gap: 32px">
+<th:block th:if="${domaine}">
+<section class="pile" th:each="s : ${domaine.sousFilieres}"><h3 th:text="${s.nom}">Statistiques</h3>
+<p class="doux" th:if="${s.cursus.isEmpty()}">Aucun cursus pour le moment.</p>
+<ul class="panneau liste liste-panneau" th:unless="${s.cursus.isEmpty()}">
+<li class="rang ecart" th:each="c : ${s.cursus}"><div class="pile-s couper"><a class="fort" style="font-size: 19px" th:href="@{/cursus/{id}(id=${c.id})}" th:text="${c.titre}">Cursus</a><span class="doux petit" th:text="${c.description}">Description</span></div><span class="rang"><span class="points" aria-hidden="true"><i th:each="e : ${c.cours}"></i></span><span class="petit" th:text="${c.cours.size()} + ' cours'">5 cours</span></span></li>
+</ul></section>
+<p th:if="${domaine.sousFilieres.isEmpty()}" class="doux">Ce domaine n’a pas encore de cursus.</p></th:block>
+<section class="pile" th:unless="${autres.isEmpty()}"><div class="pile-s"><h3>Autres cours</h3><span class="doux petit">Pas encore rangés dans un cursus, tous domaines confondus</span></div>
+<ul class="panneau liste liste-panneau">
+<li class="rang ecart" th:each="c : ${autres}"><div class="pile-s couper"><a class="fort" style="font-size: 19px" th:href="@{/cours/{id}(id=${c.id})}" th:text="${c.titre}">Cours</a><span class="doux petit" th:text="'Par ' + ${c.enseignant.nomComplet}">Par</span></div></li>
+</ul></section>
+</div>
+<aside class="cote pile" style="gap: 32px">
+<div class="panneau pile" th:if="${domaine}"><h3>Vous ne savez pas par où commencer ?</h3><p>Répondez à quelques questions sur un domaine. On vous montre les cours que vous ne maîtrisez pas encore.</p><a class="btn second" th:href="@{/orientation/{id}(id=${domaine.id})}">Passer le QCM d’orientation</a></div>
+<div class="pile-s" sec:authorize="isAnonymous()"><h3>Vous enseignez ?</h3><p class="doux">Joignez vos diplômes à votre demande. L’administrateur l’étudie avant de vous ouvrir un compte.</p><a href="/inscription?role=ENSEIGNANT">Demander un compte enseignant</a></div>
+</aside>
+</div>
+</div>
+</main>
+</body>
+</html>

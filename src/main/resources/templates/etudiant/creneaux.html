@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Réserver une séance', 'seances', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile-s"><a th:href="@{/cours/{id}(id=${cours.id})}" th:text="'Retour à ' + ${cours.titre}">Retour</a><h1>Réserver une séance</h1><p><th:block th:text="${cours.titre}">Cours</th:block>, avec <strong th:text="${cours.enseignant.nomComplet}">Koffi Dossou</strong></p></div>
+<th:block th:replace="~{morceaux :: messages}"></th:block>
+<div th:if="${refusCause}"><th:block th:replace="~{morceaux :: avis('erreur', ${refusCause}, ${refusAide})}"></th:block></div>
+<form class="pile" style="gap: 24px" th:if="${semaine}" th:action="@{/reservations}" method="post" data-creneaux>
+<input type="hidden" name="cours" th:value="${cours.id}"><input type="hidden" name="plage"><input type="hidden" name="debut">
+<div class="rang ecart"><h2 th:text="'Semaine du ' + ${fr.date(semaine.lundi)} + ' au ' + ${fr.date(semaine.vendredi)}">Semaine</h2><nav class="rang" aria-label="Changer de semaine"><a class="btn second petit" th:if="${semaine.aPrecedente}" th:href="@{/cours/{id}/creneaux(id=${cours.id},semaine=${semaine.precedente})}">Semaine précédente</a><button type="button" class="btn second petit" disabled th:unless="${semaine.aPrecedente}">Semaine précédente</button><a class="btn second petit" th:href="@{/cours/{id}/creneaux(id=${cours.id},semaine=${semaine.suivante})}">Semaine suivante</a></nav></div>
+<div class="agenda"><section class="pile" style="gap: 10px" th:each="j : ${semaine.jours}"><h3 style="font-size: 18px" th:with="nom=${fr.jourComplet(j.date)}" th:text="${fr.majuscule(fr.nomDuJour(j.date.dayOfWeek))} + ' ' + ${j.date.dayOfMonth}">Lundi 11</h3>
+<button type="button" class="creneau" aria-pressed="false" th:each="p : ${j.places}" th:disabled="${p.prise}" th:data-plage="${p.plageId}" th:data-debut="${p.debut}" th:with="nom=${fr.majuscule(fr.jourComplet(j.date)) + ' à ' + fr.heure(p.debut)}" th:data-resume="${nom} + ', ' + ${fr.duree(p.debut, p.fin)}" th:aria-label="${nom} + (${p.prise} ? ', déjà réservé' : '')" th:text="${fr.heure(p.debut)} + (${p.prise} ? ' pris' : '')">8 h 00</button>
+<p class="petit doux" th:if="${j.places.isEmpty()}">Aucun créneau</p></section></div>
+<section class="panneau rang ecart"><div class="pile-s" aria-live="polite"><strong style="font-size: 19px" data-resume-choisi>Choisissez un créneau</strong><span class="doux">Annulation gratuite jusqu’à 2 heures avant. Après, vous perdez 12 points.</span></div><button class="btn" data-confirmer data-attente="Réservation en cours" disabled>Confirmer la réservation</button></section>
+</form>
+<section class="panneau pile moyen" role="status" style="gap: 20px" th:if="${seance}"><div class="rang" style="gap: 18px"><span class="arrive" style="width: 56px; height: 56px; border-radius: 50%; background: #0E6B4F; color: #FFFFFF; display: grid; place-items: center"><svg width="28" height="28" aria-hidden="true"><use href="/icones.svg#ok"/></svg></span><h2>Séance réservée</h2></div>
+<p style="font-size: 20px"><strong th:text="${fr.majuscule(fr.quandComplet(seance.debut))} + ', ' + ${fr.duree(seance.debut, seance.fin)}">Mercredi</strong><br><th:block th:text="${seance.cours.titre} + ', avec ' + ${seance.enseignant.nomComplet}">Cours</th:block></p>
+<p th:unless="${emailNonParti}">Vous allez recevoir un email de confirmation, puis un rappel 1 heure et 30 minutes avant. La salle ouvre 15 minutes avant l’heure.</p><p th:if="${emailNonParti}">La salle ouvre 15 minutes avant l’heure.</p><div class="rang"><a class="btn" href="/seances">Voir mes séances</a><a class="btn second" th:href="@{/cours/{id}/creneaux(id=${cours.id})}">Revenir aux créneaux</a></div></section>
+</main>
+</body>
+</html>

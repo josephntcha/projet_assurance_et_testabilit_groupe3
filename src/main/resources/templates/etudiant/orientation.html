@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('QCM d’orientation', 'parcours', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile-s"><h1 th:text="'QCM d’orientation : ' + ${domaine.nom}">QCM</h1><p class="doux">Facultatif et sans note. Il sert seulement à vous proposer des cours.</p></div>
+<form class="panneau pile moyen" style="gap: 22px" th:if="${questions != null and !questions.isEmpty()}" th:action="@{/orientation/{id}(id=${domaine.id})}" method="post" data-qcm>
+<th:block th:replace="~{morceaux :: qcm(${questions}, true, 'Voir les cours proposés', 'Elle comptera comme non sue. Complétez, ou cliquez encore pour terminer.')}"></th:block></form>
+<form class="panneau pile moyen" style="gap: 20px" th:if="${questions != null and questions.isEmpty()}" th:action="@{/orientation/{id}(id=${domaine.id})}" method="post"><h2>Pas encore de question dans ce domaine</h2><p>Vous pouvez voir directement les cours proposés.</p><button class="btn">Voir les cours proposés</button></form>
+<form class="panneau pile moyen" style="gap: 20px" th:if="${proposes != null}" th:action="@{/orientation/{id}(id=${domaine.id})}" method="post"><h2 role="status" th:text="${proposes.size()} + ' cours pour vous'">2 cours pour vous</h2>
+<fieldset class="pile" style="gap: 12px" th:unless="${proposes.isEmpty()}"><legend style="margin-bottom: 12px">Choisissez ceux à ajouter à votre parcours</legend>
+<label class="choix" th:each="c : ${proposes}"><input type="checkbox" name="cours" th:value="${c.coursId}" checked><span><strong th:text="${c.titre}">Cours</strong><br><span class="aide" th:text="${c.explication}">1 bonne réponse sur 3</span></span></label></fieldset>
+<p class="doux" th:unless="${acquis.isEmpty()}" th:text="'Déjà acquis, donc non proposé : ' + ${#strings.listJoin(acquis, ', ')} + '. Seul l’examen final valide un cours.'">Acquis</p>
+<div class="rang"><button class="btn" name="choisir" value="oui" th:text="${proposes.isEmpty()} ? 'Continuer' : 'Ajouter à mon parcours'">Ajouter</button><a class="btn second" th:href="@{/orientation/{id}(id=${domaine.id})}">Recommencer</a></div></form>
+</main>
+</body>
+</html>

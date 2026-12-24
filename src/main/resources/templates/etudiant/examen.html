@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Examen final', 'parcours', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1" th:with="total=${#aggregates.sum(questions.![points]) ?: 0}">
+<div class="pile-s"><a th:href="@{/cours/{id}(id=${cours.id})}" th:text="'Retour à ' + ${cours.titre}">Retour</a><h1 th:text="'Examen final : ' + ${cours.titre}">Examen final</h1><p class="doux" th:if="${etat.estOuvert() and !questions.isEmpty()}" th:text="'Tentative ' + ${etat.prochaine} + ' sur 3. Réussi à partir de ' + ${#strings.replace(#numbers.formatDecimal(total / 2.0, 1, (total % 2 == 0 ? 0 : 1)), '.', ',')} + ' points sur ' + ${total} + '.'">Tentative</p></div>
+<div th:if="${refus}" class="moyen"><th:block th:replace="~{morceaux :: avis('erreur', ${refus.cause()}, ${refus.aide()})}"></th:block></div>
+<section class="panneau pile moyen" style="gap: 20px" th:if="${questions.isEmpty()}"><h2>L’examen n’est pas encore écrit</h2><p>Revenez quand l’enseignant l’aura préparé.</p></section>
+<section class="panneau pile moyen" style="gap: 20px" th:if="${etat.estOuvert() and !questions.isEmpty()}"><h2 th:text="${questions.size()} + (${questions.size()} > 1 ? ' questions, ' : ' question, ') + ${total} + (${total} > 1 ? ' points' : ' point')">4 questions, 10 points</h2><p>Il n’y a pas de limite de temps. La note s’affiche dès la fin.</p>
+<div th:replace="~{morceaux :: avis('alerte', 'Commencer utilise une tentative', 'Si vous quittez l’examen sans le terminer, cette tentative vaut 0 point.')}"></div>
+<div class="rang"><form th:action="@{/cours/{id}/examen(id=${cours.id})}" method="post"><button class="btn">Commencer l’examen</button></form><a class="btn second" th:href="@{/cours/{id}(id=${cours.id})}">Revoir le cours</a></div></section>
+<section class="panneau pile moyen" th:if="${etat.estEnAttente()}"><h2>Vous avez utilisé vos 3 tentatives</h2><p>L’examen rouvre le <strong th:text="${fr.quand(etat.ouvreLe)}">14 janvier à 16 h 20</strong>. Profitez-en pour revoir les ressources ou réserver une séance.</p><div class="rang"><a class="btn" th:href="@{/cours/{id}(id=${cours.id})}">Revoir les ressources</a></div></section>
+<section class="panneau pile moyen" th:if="${etat.statut.name() == 'FERME'}"><h2 th:text="'Cours validé à ' + ${etat.meilleure.pourcentage} + ' %'">Cours validé</h2><p>Vos 3 tentatives sont utilisées. L’examen est maintenant fermé, et votre meilleure note est gardée.</p><div class="rang"><a class="btn" href="/accueil">Voir ma progression</a></div></section>
+</main>
+</body>
+</html>

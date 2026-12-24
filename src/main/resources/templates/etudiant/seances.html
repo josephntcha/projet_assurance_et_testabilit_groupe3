@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Mes séances', 'seances', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<h1>Mes séances</h1>
+<th:block th:replace="~{morceaux :: messages}"></th:block>
+<div th:if="${annulee}"><th:block th:replace="~{morceaux :: avis('ok', 'Séance annulée', ${(emailNonParti != null ? 'Le créneau est libéré.' : annulee + ' est prévenu par email.') + ' Votre score est maintenant de ' + score.points + ' points.'})}"></th:block></div>
+<div class="deux"><div class="large pile" style="gap: 32px">
+<section class="pile"><h2>À venir</h2>
+<div class="panneau pile" th:if="${aVenir.isEmpty()}"><p>Vous n’avez pas de séance prévue. Ouvrez un cours pour réserver avec son enseignant.</p><div class="rang"><a class="btn second" href="/parcours">Voir mes cours</a></div></div>
+<div class="panneau pile" style="gap: 20px" th:each="s : ${aVenir}" th:with="ouverte=${s.salleOuverte(maintenant)}, confirme=${aConfirmer == s.id}">
+<div class="rang ecart"><div class="pile-s"><strong class="grand" th:text="${fr.jourRelatif(s.debut, maintenant)} + ', ' + ${fr.heure(s.debut)} + ' à ' + ${fr.heure(s.fin)}">Aujourd’hui</strong><span th:text="${s.cours.titre} + ', avec ' + ${s.enseignant.nomComplet}">Cours</span><span class="petit doux" data-ouverture th:unless="${ouverte}" th:text="'La salle ouvre à ' + ${fr.heure(s.ouvertureSalle)}">La salle ouvre à 7 h 45</span></div>
+<div class="rang"><a class="btn danger" th:if="${s.estAnnulable(maintenant) and !confirme}" th:href="@{/reservations/{id}/annulation(id=${s.id})}" th:aria-label="'Annuler la séance du ' + ${fr.quand(s.debut)}">Annuler</a>
+<a class="btn" th:if="${ouverte}" th:href="@{/seances/{id}/salle(id=${s.id})}" th:aria-label="'Rejoindre la séance du ' + ${fr.quand(s.debut)}"><svg width="20" height="20" aria-hidden="true"><use href="/icones.svg#video"/></svg>Rejoindre</a>
+<button type="button" class="btn" disabled th:unless="${ouverte}" th:data-ouvre-dans="${s.ouvertureSalle.toEpochMilli() - maintenant.toEpochMilli()}" th:data-adresse="@{/seances/{id}/salle(id=${s.id})}"><svg width="20" height="20" aria-hidden="true"><use href="/icones.svg#video"/></svg>Rejoindre</button></div></div>
+<div class="avis alerte" role="alert" th:if="${confirme}"><svg width="22" height="22" aria-hidden="true"><use href="/icones.svg#alerte"/></svg><div style="gap: 12px"><strong th:text="${cout} > 0 ? 'Annuler maintenant coûte 12 points' : 'Annuler cette séance ?'">Annuler</strong><span th:text="${cout} > 0 ? 'La séance commence dans moins de 2 heures. Votre score passera de ' + ${score.points} + ' à ' + ${scoreApres} + '.' : 'L’annulation est gratuite. Le créneau redeviendra libre.'">Coût</span>
+<div class="rang"><a class="btn second" href="/seances">Garder ma séance</a><form th:action="@{/reservations/{id}/annulation(id=${s.id})}" method="post"><button class="btn danger" th:text="${cout} > 0 ? 'Annuler et perdre 12 points' : 'Annuler la séance'">Annuler</button></form></div></div></div></div></section>
+<section class="pile" th:unless="${passees.isEmpty()}"><h2>Passées</h2><div class="tab-boite" tabindex="0" role="region" aria-label="Séances passées"><table><caption>Vos séances terminées ou annulées</caption><thead><tr><th scope="col">Date</th><th scope="col">Cours</th><th scope="col">Résultat</th><th scope="col" class="d">Points</th></tr></thead><tbody>
+<tr th:each="s : ${passees}" th:with="etat=${s.etat(maintenant).name()}, points=${s.penalite(maintenant)}"><th scope="row" th:text="${fr.quand(s.debut)}">5 janvier</th><td th:text="${s.cours.titre}">Cours</td>
+<td th:switch="${etat}"><span th:case="'TERMINEE'"><th:block th:replace="~{morceaux :: etat('ok', 'ok', 'Terminée')}"></th:block></span><span th:case="'ANNULEE_TARD'"><th:block th:replace="~{morceaux :: etat('attente', 'alerte', 'Annulée tard')}"></th:block></span><span th:case="'ABSENT'"><th:block th:replace="~{morceaux :: etat('non', 'non', 'Absent')}"></th:block></span><span th:case="'ANNULEE_PAR_ENSEIGNANT'"><th:block th:replace="~{morceaux :: etat('', 'non', 'Annulée par l’enseignant')}"></th:block></span><span th:case="*"><th:block th:replace="~{morceaux :: etat('', 'non', 'Annulée')}"></th:block></span></td>
+<td class="d" th:text="${points} > 0 ? '−' + ${points} : '0'">0</td></tr></tbody></table></div></section></div>
+<aside class="cote panneau pile"><h2>Score de discipline</h2><th:block th:replace="~{morceaux :: score(${score})}"></th:block>
+<ul class="pile-s"><li>Annuler à moins de 2 heures : <strong>−12</strong></li><li>Ne pas venir : <strong>−18</strong></li><li>Annulation par l’enseignant : <strong>0</strong></li></ul><p>Sous 12 points, la réservation est bloquée. <th:block th:if="${score.retourLe != null}">Le score revient à 50 le <strong th:text="${fr.date(score.retourLe)}">19 février</strong>, 45 jours après votre première pénalité.</th:block></p></aside></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Mes cours', 'cours', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<h1>Vos cours</h1>
+<th:block th:replace="~{morceaux :: messages}"></th:block>
+<div class="deux"><section class="large pile"><h2 th:text="${cours.size()} + ' cours'">2 cours</h2><p class="panneau" style="max-width: none" th:if="${cours.isEmpty()}">Vous n’avez pas encore de cours. Donnez un titre au premier pour commencer.</p>
+<ul class="panneau liste liste-panneau" th:unless="${cours.isEmpty()}"><li class="rang ecart" th:each="c : ${cours}"><a class="fort couper" th:href="@{/enseignant/cours/{id}(id=${c.id})}" th:text="${c.titre}">Cours</a><span class="rang"><span th:if="${c.estPublie()}"><th:block th:replace="~{morceaux :: etat('ok', 'ok', 'Publié')}"></th:block></span><span th:unless="${c.estPublie()}"><th:block th:replace="~{morceaux :: etat('attente', 'heure', 'Brouillon')}"></th:block></span><a class="btn second petit" th:href="@{/enseignant/cours/{id}/questions(id=${c.id})}" th:aria-label="'Examen de ' + ${c.titre}">Examen</a></span></li></ul></section>
+<form class="cote panneau pile" th:action="@{/enseignant/cours}" method="post"><h2>Nouveau cours</h2><div class="champ"><label for="ti">Titre</label><input id="ti" name="titre" type="text" maxlength="200" required></div><button class="btn"><svg width="20" height="20" aria-hidden="true"><use href="/icones.svg#plus"/></svg>Créer le cours</button><p class="petit doux">Il reste en brouillon tant que vous ne le publiez pas.</p></form></div>
+</main>
+</body>
+</html>
