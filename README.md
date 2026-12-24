@@ -16,7 +16,7 @@ La première commande construit et démarre l’application ; comptez plusieurs 
 - <http://localhost:8080> : l’application ;
 - <http://localhost:8025> : la boîte qui reçoit tous les emails de démonstration.
 
-Un problème ? Voir [documentation/installation.md](documentation/installation.md).
+Docker n’est pas installé, ou une commande échoue ? Suivez le [guide de démarrage pas à pas](DEMARRAGE.md).
 
 ## Comptes de démonstration
 
@@ -38,6 +38,7 @@ Le mot de passe de tous les comptes est `demo-ifri-2027`.
 
 ## Documentation
 
+- [Démarrage pas à pas](DEMARRAGE.md) : partir d’une machine où rien n’est installé.
 - [Installation](documentation/installation.md) : réglages, vraie visio, pannes courantes.
 - [Guide d’utilisation](documentation/guide-utilisateur.md) : un chapitre par rôle.
 - [Guide du développeur](documentation/developpeur.md) : structure du code, tests, limites connues.
