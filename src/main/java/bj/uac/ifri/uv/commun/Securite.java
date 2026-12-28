@@ -1,5 +1,6 @@
 package bj.uac.ifri.uv.commun;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +14,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.access.WebInvocationPrivilegeEvaluator;
 
 /** Droits par adresse (ENF-02). Chaque service vérifie ensuite que l'objet appartient à la personne. */
 @Configuration
@@ -27,7 +29,7 @@ public class Securite {
 
 	@Bean
 	@ConditionalOnWebApplication
-	SecurityFilterChain filtre(HttpSecurity http) throws Exception {
+	SecurityFilterChain filtre(HttpSecurity http, ObjectProvider<WebInvocationPrivilegeEvaluator> droits) throws Exception {
 		http.authorizeHttpRequests(acces -> acces
 				.requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
 				.requestMatchers("/polices/**", "/favicon.svg", "/icones.svg", "/actuator/health", "/error").permitAll()
@@ -46,7 +48,7 @@ public class Securite {
 				.anyRequest().denyAll());
 		http.formLogin(connexion -> connexion.loginPage("/connexion")
 				.usernameParameter("email").passwordParameter("motDePasse")
-				.successHandler(new AccueilSelonRole())
+				.successHandler(new AccueilSelonRole(droits::getObject))
 				.failureHandler((requete, reponse, erreur) -> reponse.sendRedirect(requete.getContextPath()
 						+ (erreur instanceof DisabledException ? "/connexion?nonConfirme" : "/connexion?erreur"))));
 		http.logout(sortie -> sortie.logoutUrl("/deconnexion").logoutSuccessUrl("/"));

@@ -43,7 +43,7 @@
 <li class="rang ecart" th:each="c : ${autres}"><div class="pile-s couper"><a class="fort" style="font-size: 19px" th:href="@{/cours/{id}(id=${c.id})}" th:text="${c.titre}">Cours</a><span class="doux petit" th:text="'Par ' + ${c.enseignant.nomComplet}">Par</span></div></li>
 </ul></section>
 </div>
-<aside class="cote pile" style="gap: 32px">
+<aside class="cote pile" style="gap: 32px" sec:authorize="isAnonymous() or hasRole('ETUDIANT')">
 <div class="panneau pile" th:if="${domaine}"><h3>Vous ne savez pas par où commencer ?</h3><p>Répondez à quelques questions sur un domaine. On vous montre les cours que vous ne maîtrisez pas encore.</p><a class="btn second" th:href="@{/orientation/{id}(id=${domaine.id})}">Passer le QCM d’orientation</a></div>
 <div class="pile-s" sec:authorize="isAnonymous()"><h3>Vous enseignez ?</h3><p class="doux">Joignez vos diplômes à votre demande. L’administrateur l’étudie avant de vous ouvrir un compte.</p><a href="/inscription?role=ENSEIGNANT">Demander un compte enseignant</a></div>
 </aside>
