@@ -1,6 +1,6 @@
 # Fiches d’anomalies
 
-Anomalies trouvées pendant le développement, au format du plan qualité (6.3). Aucune n’est ouverte. Chacune est couverte par un test relancé à chaque campagne (EQ-15). Pour A-08, ce test a d’abord été lancé sans la correction, et il a échoué.
+Anomalies trouvées pendant le développement et les essais du groupe, au format du plan qualité (6.3). Aucune n’est ouverte. Chacune est couverte par un test relancé à chaque campagne (EQ-15). Pour A-08 et A-09, ce test a d’abord été lancé sans la correction, et il a échoué.
 
 Le responsable est à compléter par le groupe : les corrections ont été écrites avec Claude Code, et personne du groupe ne les a encore relues. L’état « vérifiée » veut dire que le test passe.
 
@@ -14,6 +14,7 @@ Le responsable est à compléter par le groupe : les corrections ont été écri
 | A-06 | La page de la salle annonce deux fois la même alerte | CT-70, CT-87 | Mineure | Vérifiée |
 | A-07 | Se réinscrire sur un email non confirmé garde l’ancien mot de passe | CT-03 | Majeure | Vérifiée |
 | A-08 | Un rappel se répète chaque minute si une seule adresse est refusée | CT-72 | Majeure | Vérifiée |
+| A-09 | L’administrateur arrive sur « Accès refusé » après sa connexion | CT-77 | Majeure | Vérifiée |
 
 ## A-01 — Les créneaux sont enregistrés avec une heure de décalage
 
@@ -66,3 +67,10 @@ Le responsable est à compléter par le groupe : les corrections ont été écri
 - **Cause :** l’échec du premier email annulait la trace d’envoi des deux.
 - **Correction :** la trace n’est annulée que si aucun des deux emails n’est parti.
 - **Reste :** la personne dont l’adresse est refusée ne reçoit pas ce rappel. Le journal du serveur le signale.
+
+## A-09 — L’administrateur arrive sur « Accès refusé » après sa connexion
+
+- **Étapes :** sans être connecté, ouvrir une page réservée aux étudiants, comme `/accueil`, puis se connecter avec `admin@exemple.bj`. Ou bien, déjà connecté, cliquer sur « Passer le QCM d’orientation » dans le catalogue public.
+- **Attendu :** la première page du rôle, et aucun lien vers une page interdite. **Obtenu :** la page « Accès refusé ». Les enseignants étaient touchés aussi.
+- **Cause :** la connexion ramenait à la page demandée avant, sans regarder le rôle. Le catalogue montrait le QCM à tout le monde.
+- **Correction :** la page demandée ne s’ouvre que si le rôle y a droit (`AccueilSelonRole`). Le QCM n’est proposé qu’aux visiteurs et aux étudiants (`catalogue.html`).

@@ -37,9 +37,9 @@ Le plan qualité (1.2) relie EQ-05 aux cas réussis au moment de livrer. Le calc
 | Période | Anomalies | Cas exécutés | Résultat |
 |---|---|---|---|
 | **Campagne finale (valeur retenue)** | 0 | 87 | **100 %** |
-| Tout le développement | 8, toutes corrigées | 87 | 90,8 % |
+| Tout le développement et les essais du groupe | 9, toutes corrigées | 87 | 89,7 % |
 
-Corriger une anomalie ne l’efface pas du second calcul, qui compte les anomalies trouvées. Il est donné pour que le lecteur puisse juger. Les huit sont décrites dans les [fiches d’anomalies](anomalies.md).
+Corriger une anomalie ne l’efface pas du second calcul, qui compte les anomalies trouvées. Il est donné pour que le lecteur puisse juger. Les neuf sont décrites dans les [fiches d’anomalies](anomalies.md).
 
 ## Double réservation, l’exemple du sujet
 

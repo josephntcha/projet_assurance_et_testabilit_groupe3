@@ -3,6 +3,7 @@ package bj.uac.ifri.uv.commun;
 import static bj.uac.ifri.uv.Jeu.MERCREDI_8H;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -23,9 +24,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import bj.uac.ifri.uv.Jeu;
 import bj.uac.ifri.uv.TestIntegration;
 import bj.uac.ifri.uv.fichier.PdfSimple;
 
@@ -94,6 +97,35 @@ class SecuriteIT extends TestIntegration {
 	}
 
 	@Test
+	@DisplayName("CT-77 : après la connexion, une page demandée avant ne s’ouvre que si le rôle y a droit")
+	void pageDemandeeAvantConnexion() throws Exception {
+		assertThat(pageApresConnexion("/accueil", "admin")).isEqualTo("/admin/demandes");
+		assertThat(pageApresConnexion("/admin/catalogue", "koffi")).isEqualTo("/seances");
+		assertThat(pageApresConnexion("/adresse-inconnue", "awa")).isEqualTo("/accueil");
+		assertThat(pageApresConnexion("/admin/catalogue", "admin")).isEqualTo("http://localhost/admin/catalogue?continue");
+		assertThat(pageApresConnexion("/cours/" + jeu.statistiques + "/creneaux", "awa"))
+				.isEqualTo("http://localhost/cours/" + jeu.statistiques + "/creneaux?continue");
+	}
+
+	/** Un visiteur ouvre une page réservée, puis se connecte : rend l'adresse où il arrive. */
+	private String pageApresConnexion(String demandee, String personne) throws Exception {
+		MockHttpSession session = new MockHttpSession();
+		web.perform(get(demandee).session(session)).andExpect(redirectedUrl("/connexion"));
+		return web.perform(post("/connexion").session(session).param("email", personne + "@exemple.bj").param("motDePasse", Jeu.MOT_DE_PASSE).with(csrf()))
+				.andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+	}
+
+	@Test
+	@DisplayName("CT-77 : le catalogue ne propose le QCM d’orientation qu’aux visiteurs et aux étudiants")
+	void lienOrientation() throws Exception {
+		String lien = "/orientation/" + jeu.domaine;
+		web.perform(get("/")).andExpect(content().string(containsString(lien)));
+		lire(jeu.awa, "/").andExpect(content().string(containsString(lien)));
+		lire(jeu.koffi, "/").andExpect(status().isOk()).andExpect(content().string(not(containsString(lien))));
+		lire(jeu.admin, "/").andExpect(status().isOk()).andExpect(content().string(not(containsString(lien))));
+	}
+
+	@Test
 	@DisplayName("CT-78 : Rachelle ne modifie ni le cours, ni les questions, ni les créneaux, ni les absences de Koffi")
 	void autreEnseignant() throws Exception {
 		envoyer(jeu.rachelle, "/enseignant/cours/" + jeu.statistiques, "action", "ENREGISTRER", "titre", "Piraté", "description", "x").andExpect(status().isForbidden());
@@ -149,7 +181,7 @@ class SecuriteIT extends TestIntegration {
 		envoyer(jeu.koffi, "/enseignant/cours/" + jeu.statistiques, "action", "ENREGISTRER", "titre", "<script>alert(1)</script>", "description", "<b>x</b>")
 				.andExpect(status().is3xxRedirection());
 		web.perform(get("/cours/" + jeu.statistiques)).andExpect(content().string(containsString("&lt;script&gt;alert(1)&lt;/script&gt;")))
-				.andExpect(content().string(org.hamcrest.Matchers.not(containsString("<script>alert"))))
+				.andExpect(content().string(not(containsString("<script>alert"))))
 				.andExpect(header().string("Content-Security-Policy", containsString("script-src 'self' https://8x8.vc;")));
 	}
 
