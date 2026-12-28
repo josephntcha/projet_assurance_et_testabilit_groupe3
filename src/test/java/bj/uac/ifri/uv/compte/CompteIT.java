@@ -95,6 +95,17 @@ class CompteIT extends TestIntegration {
 	}
 
 	@Test
+	@DisplayName("CT-03 : s’inscrire de nouveau avant d’avoir confirmé corrige aussi le prénom et le nom")
+	void nomCorrige() throws Exception {
+		inscrire("zoe@exemple.bj", "une phrase assez longue");
+		web.perform(formulaire(post("/inscription"), "role", "ETUDIANT", "prenom", "Zoélie", "nom", "Ahouandjinou", "email", "zoe@exemple.bj",
+				"motDePasse", "une phrase assez longue").with(csrf())).andExpect(status().isOk());
+		assertThat(base.queryForObject("SELECT prenom || ' ' || nom FROM utilisateur WHERE email = 'zoe@exemple.bj'", String.class))
+				.isEqualTo("Zoélie Ahouandjinou");
+		assertThat(courrier.de("zoe").getLast().texte()).startsWith("Bonjour Zoélie,");
+	}
+
+	@Test
 	@DisplayName("CT-04 : le mot de passe est haché avec BCrypt")
 	void hachage() throws Exception {
 		inscrire("zoe@exemple.bj", "une phrase assez longue");

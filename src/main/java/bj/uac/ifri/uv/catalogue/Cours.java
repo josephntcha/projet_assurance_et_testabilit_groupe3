@@ -64,9 +64,10 @@ public class Cours {
 		decrire(titre, description);
 	}
 
+	/** Un brouillon peut rester sans description, un cours publié jamais (EF-05). */
 	public final void decrire(String nouveauTitre, String nouvelleDescription) {
 		titre = obligatoire(nouveauTitre, "un titre");
-		description = nouvelleDescription.strip();
+		description = estPublie() ? obligatoire(nouvelleDescription, "une description") : nouvelleDescription.strip();
 	}
 
 	public void publier(Instant instant) {
@@ -114,8 +115,7 @@ public class Cours {
 	}
 
 	public Ressource ajouterLien(String titreLien, String url) {
-		RegleNonRespectee.exiger(url.strip().matches("https://[^\\s/]+\\.[^\\s]+"), "Cette adresse n’est pas acceptée.",
-				"Collez un lien complet qui commence par https://");
+		RegleNonRespectee.exiger(Ressource.sOuvre(url.strip()), "Cette adresse n’est pas acceptée.", "Collez un lien complet qui commence par https://");
 		return ajouter(obligatoire(titreLien, "un titre pour ce lien"), url.strip());
 	}
 

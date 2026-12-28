@@ -72,6 +72,13 @@ public class Utilisateur {
 		motDePasse = motDePasseHache;
 	}
 
+	/** S'inscrire de nouveau avant d'avoir confirmé : la dernière saisie remplace la première. */
+	public void reprendreInscription(Identite identite, String motDePasseHache) {
+		prenom = identite.prenom();
+		nom = identite.nom();
+		motDePasse = motDePasseHache;
+	}
+
 	/** RG-01 : ce droit se lit dans les demandes, il n'est pas recopié sur le compte. */
 	public boolean peutPublier() {
 		return demandes.stream().anyMatch(DemandeEnseignant::estAcceptee);

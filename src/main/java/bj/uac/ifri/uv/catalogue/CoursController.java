@@ -3,6 +3,7 @@ package bj.uac.ifri.uv.catalogue;
 import java.util.Map;
 
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import bj.uac.ifri.uv.commun.Erreurs;
 import bj.uac.ifri.uv.commun.RegleNonRespectee;
@@ -122,6 +122,6 @@ public class CoursController {
 		if (ressource.estPdf()) {
 			return ReponsePdf.de(stockage.lire(ressource.chemin()), ressource.titre());
 		}
-		return ResponseEntity.status(HttpStatus.SEE_OTHER).location(UriComponentsBuilder.fromUriString(ressource.url()).encode().build().toUri()).build();
+		return ResponseEntity.status(HttpStatus.SEE_OTHER).header(HttpHeaders.LOCATION, ressource.adresse()).build();
 	}
 }

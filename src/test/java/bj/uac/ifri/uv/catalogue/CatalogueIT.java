@@ -73,6 +73,37 @@ class CatalogueIT extends TestIntegration {
 	}
 
 	@Test
+	@DisplayName("CT-13 : un cours publié garde toujours une description")
+	void descriptionGardee() throws Exception {
+		String page = "/enseignant/cours/" + jeu.statistiques;
+		envoyer(jeu.koffi, page, "action", "ENREGISTRER", "titre", "Statistiques 2", "description", "Tests d’hypothèse.").andExpect(status().is3xxRedirection());
+		envoyer(jeu.koffi, page, "action", "ENREGISTRER", "titre", "Statistiques 2", "description", " ").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Il manque une description.")));
+		web.perform(get("/cours/" + jeu.statistiques)).andExpect(content().string(containsString("Tests d’hypothèse.")));
+	}
+
+	@Test
+	@DisplayName("CT-14 : un lien s’ouvre à l’adresse exacte qui a été collée, et une adresse impossible à ouvrir est refusée")
+	void liensExternes() throws Exception {
+		String[] adresses = { "https://fr.wikipedia.org/wiki/M%C3%A9diane_(statistiques)", "https://exemple.bj/mon%20cours.html",
+				"https://www.youtube.com/watch?v=abc&t=10s", "https://exemple.bj/page?q=caf%C3%A9#partie-2", "https://mon_site.exemple.bj:8443/#/cours#fin" };
+		for (String adresse : adresses) {
+			ouvrirLien(adresse, adresse);
+		}
+		ouvrirLien("https://exemple.bj/Médiane|{1}[2]_100%", "https://exemple.bj/M%C3%A9diane%7C%7B1%7D%5B2%5D_100%25");
+		for (String adresse : new String[] { "http://exemple.bj", "https://exemple.bj:abc/x.y", "https://exemple.bj\"onclick=x" }) {
+			modifier("AJOUTER_LIEN", "titreLien", "Piège", "url", adresse).andExpect(status().isConflict())
+					.andExpect(content().string(containsString("Cette adresse n’est pas acceptée.")));
+		}
+		assertThat(compter("ressource", "true")).isEqualTo(adresses.length + 1);
+	}
+
+	private void ouvrirLien(String collee, String ouverte) throws Exception {
+		modifier("AJOUTER_LIEN", "titreLien", "Site", "url", collee).andExpect(status().is3xxRedirection());
+		lire(jeu.koffi, "/ressources/" + jeu.numero("SELECT max(id) FROM ressource")).andExpect(header().string("Location", ouverte));
+	}
+
+	@Test
 	@DisplayName("CT-15 : un prérequis de la plateforme est un lien, un autre est un simple titre")
 	void prerequis() throws Exception {
 		modifier("AJOUTER_PREREQUIS", "prerequis", "statistiques 1").andExpect(status().is3xxRedirection());

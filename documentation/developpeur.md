@@ -98,7 +98,6 @@ node outils/mesures.mjs documentation/qualite/metriques-code.md
 
 ## Décisions prises pendant la réalisation
 
-- **EF-23 et RG-35 à RG-39** sont dans la fiche technique et le plan de tests, mais pas dans le cahier des charges. Elles sont réalisées ; le cahier des charges reste à compléter.
 - **`GET /enseignant/cours`** s’ajoute aux adresses de la fiche technique : il fallait une page qui liste les cours de l’enseignant.
 - **Une plage dure un an au plus,** pour qu’une erreur de date ne crée pas des milliers de créneaux.
 - **L’inscription dit quand un email est déjà pris,** comme les maquettes. La page « Mot de passe oublié », elle, donne toujours la même réponse.

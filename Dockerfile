@@ -16,5 +16,5 @@ WORKDIR /app
 COPY --from=construction /source/target/uv.jar uv.jar
 ENV UV_FICHIERS=/donnees/fichiers
 EXPOSE 8080
-# Mémoire bornée : l'application doit tenir dans 512 Mo (ENF-03)
+# Mémoire bornée : l'application doit tenir dans 512 Mo (EQ-12)
 ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xmx224m", "-XX:MaxMetaspaceSize=160m", "-XX:ReservedCodeCacheSize=48m", "-Xss512k", "-jar", "uv.jar"]

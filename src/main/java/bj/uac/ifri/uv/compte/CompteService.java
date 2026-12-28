@@ -19,14 +19,15 @@ public class CompteService {
 	}
 
 	/**
-	 * S'inscrire de nouveau avec un email non confirmé rend le même compte. Le dernier mot de passe choisi remplace l'ancien,
-	 * et les liens précédents cessent de valoir : personne ne garde l'accès à un compte ouvert avec l'email d'un autre.
+	 * S'inscrire de nouveau avec un email non confirmé rend le même compte. Le dernier nom et le dernier mot de passe saisis
+	 * remplacent les anciens, et les liens précédents cessent de valoir : personne ne garde l'accès à un compte ouvert avec
+	 * l'email d'un autre.
 	 */
 	public Utilisateur etudiant(Identite identite, String motDePasse) {
 		String hache = motsDePasse.hacher(motDePasse);
 		Utilisateur compte = comptes.parEmail(identite.email()).filter(Utilisateur::attendConfirmation)
 				.orElseGet(() -> comptes.creer(Utilisateur.etudiant(identite, hache, horloge.instant())));
-		compte.changerMotDePasse(hache);
+		compte.reprendreInscription(identite, hache);
 		return compte;
 	}
 
