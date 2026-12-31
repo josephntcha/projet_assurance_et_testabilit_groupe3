@@ -38,9 +38,13 @@ public interface CoursRepository extends JpaRepository<Cours, Long> {
 	List<Cours> rechercher(String texte);
 
 	/**
-	 * RG-42 : à vérifier avant de publier, ou de renommer un cours publié. Si deux enseignants le font au même instant, la base
-	 * refuse le second.
+	 * Attend que le formulaire de cours en train de s'enregistrer soit validé, puis garde la place jusqu'à la fin de la
+	 * transaction. À appeler avant de lire un cours : les titres (RG-42) et les prérequis (RG-06) lus ensuite sont à jour.
 	 */
+	@Query(value = "SELECT count(*) FROM pg_advisory_xact_lock(42)", nativeQuery = true)
+	long attendreSonTour();
+
+	/** RG-42 : à vérifier avant de publier, ou de renommer un cours publié. La base le garantit aussi. */
 	default void exigerTitreLibre(String titre, long coursId) {
 		RegleNonRespectee.exiger(publieParTitre(titre).filter(autre -> autre.id() != coursId).isEmpty(), "Un cours publié porte déjà ce titre.",
 				"Choisissez un titre différent, par exemple avec le niveau.");

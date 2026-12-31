@@ -22,6 +22,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import bj.uac.ifri.uv.Jeu;
 import bj.uac.ifri.uv.TestIntegration;
@@ -205,22 +206,61 @@ class CompteIT extends TestIntegration {
 	}
 
 	@Test
-	@DisplayName("EF-02, RG-41 : un enseignant s’inscrit avec ses diplômes, confirme son email, et arrive sur sa demande")
+	@DisplayName("EF-02, RG-41 : un enseignant s’inscrit, confirme son email, dépose ses diplômes, et l’administrateur voit sa demande")
 	void inscriptionEnseignant() throws Exception {
-		var requete = multipart("/inscription").file(DIPLOME).param("role", "ENSEIGNANT").param("prenom", "Paul").param("nom", "Aho")
-				.param("email", "paul@exemple.bj").param("motDePasse", "une phrase assez longue").with(csrf());
-		web.perform(requete).andExpect(status().isOk()).andExpect(content().string(containsString("Ouvrez votre boîte email")));
-		lire(jeu.admin, "/admin/demandes").andExpect(content().string(not(containsString("Paul Aho"))));
+		inscrireEnseignant("paul", "une phrase assez longue").andExpect(status().isOk())
+				.andExpect(content().string(containsString("Ouvrez votre boîte email")))
+				.andExpect(content().string(containsString("Il vous restera à déposer vos diplômes.")));
 		confirmer(courrier.dernierJeton("paul"), "une phrase assez longue").andExpect(authenticated())
 				.andExpect(redirectedUrl("/enseignant/demande"));
-		connecter("paul", "une phrase assez longue").andExpect(authenticated());
+		lire(numeroDe("paul"), "/enseignant/demande").andExpect(content().string(containsString("Il reste une étape : déposez vos diplômes")))
+				.andExpect(content().string(containsString("L’administrateur ne voit rien avant cet envoi.")))
+				.andExpect(content().string(not(containsString("nouvelle demande"))));
+		lire(jeu.admin, "/admin/demandes").andExpect(content().string(not(containsString("Paul Aho"))));
+
+		deposer("paul").andExpect(redirectedUrl("/enseignant/demande"));
+		lire(numeroDe("paul"), "/enseignant/demande").andExpect(content().string(containsString("Votre demande est à l’étude.")))
+				.andExpect(content().string(not(containsString("Il reste une étape"))));
 		lire(jeu.admin, "/admin/demandes").andExpect(content().string(containsString("Paul Aho")));
 		assertThat(compter("document", "nom_fichier LIKE 'master%'")).isEqualTo(1);
+	}
 
-		web.perform(multipart("/inscription").param("role", "ENSEIGNANT").param("prenom", "Luc").param("nom", "Aho")
-				.param("email", "luc@exemple.bj").param("motDePasse", "une phrase assez longue").with(csrf())).andExpect(status().isConflict());
-		assertThat(compter("utilisateur", "email = 'luc@exemple.bj'")).as("sans diplôme, aucun compte à moitié créé").isZero();
-		assertThat(courrier.de("luc")).as("et aucun lien envoyé").isEmpty();
+	@Test
+	@DisplayName("EF-02 : l’inscription ne demande aucun diplôme, et ignore ceux d’une requête directe")
+	void inscriptionSansDiplome() throws Exception {
+		for (String role : new String[] { "ETUDIANT", "ENSEIGNANT" }) {
+			web.perform(get("/inscription").param("role", role)).andExpect(status().isOk())
+					.andExpect(content().string(not(containsString("type=\"file\""))));
+		}
+		web.perform(multipart("/inscription").file(DIPLOME).param("role", "ENSEIGNANT").param("prenom", "Paul").param("nom", "Aho")
+				.param("email", "paul@exemple.bj").param("motDePasse", "une phrase assez longue").with(csrf())).andExpect(status().isOk());
+		assertThat(demandesDe("paul")).isZero();
+		assertThat(compter("document", "true")).isZero();
+	}
+
+	@Test
+	@DisplayName("EF-02 : une demande sans fichier est refusée, et rien n’est enregistré")
+	void demandeSansDiplome() throws Exception {
+		inscrireEnseignant("paul", "une phrase assez longue");
+		confirmer(courrier.dernierJeton("paul"), "une phrase assez longue");
+		web.perform(multipart("/enseignant/demande").with(user(personne(numeroDe("paul")))).with(csrf())).andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Il manque vos diplômes.")))
+				.andExpect(content().string(containsString("Joignez au moins un fichier PDF.")));
+		assertThat(demandesDe("paul")).isZero();
+	}
+
+	@Test
+	@DisplayName("EF-02 : un enseignant qui n’a pas déposé ses diplômes retrouve cette étape à chaque connexion")
+	void retourSansDemande() throws Exception {
+		inscrireEnseignant("paul", "une phrase assez longue");
+		confirmer(courrier.dernierJeton("paul"), "une phrase assez longue");
+		connecter("paul", "une phrase assez longue").andExpect(authenticated()).andExpect(redirectedUrl("/enseignant"));
+		lire(numeroDe("paul"), "/enseignant").andExpect(redirectedUrl("/enseignant/demande"));
+		lire(numeroDe("paul"), "/enseignant/cours").andExpect(status().isForbidden())
+				.andExpect(content().string(containsString("Vous n’avez pas encore de demande.")))
+				.andExpect(content().string(containsString("href=\"/enseignant/demande\"")));
+		deposer("paul");
+		lire(numeroDe("paul"), "/enseignant").andExpect(redirectedUrl("/seances"));
 	}
 
 	@Test
@@ -251,13 +291,34 @@ class CompteIT extends TestIntegration {
 	@Test
 	@DisplayName("EF-01 : chaque rôle arrive sur sa première page")
 	void accueilSelonRole() throws Exception {
-		connecter("koffi", Jeu.MOT_DE_PASSE).andExpect(redirectedUrl("/seances"));
+		connecter("koffi", Jeu.MOT_DE_PASSE).andExpect(redirectedUrl("/enseignant"));
+		lire(jeu.koffi, "/enseignant").andExpect(redirectedUrl("/seances"));
 		connecter("admin", Jeu.MOT_DE_PASSE).andExpect(redirectedUrl("/admin/demandes"));
 	}
 
 	private ResultActions inscrireEnseignant(String personne, String motDePasse) throws Exception {
-		return web.perform(multipart("/inscription").file(DIPLOME).param("role", "ENSEIGNANT").param("prenom", "Paul").param("nom", "Aho")
-				.param("email", personne + "@exemple.bj").param("motDePasse", motDePasse).with(csrf()));
+		return web.perform(formulaire(post("/inscription"), "role", "ENSEIGNANT", "prenom", "Paul", "nom", "Aho", "email", personne + "@exemple.bj",
+				"motDePasse", motDePasse).with(csrf()));
+	}
+
+	private long numeroDe(String personne) {
+		return jeu.numero("SELECT id FROM utilisateur WHERE email = ?", personne + "@exemple.bj");
+	}
+
+	private ResultActions deposer(String personne) throws Exception {
+		return web.perform(multipart("/enseignant/demande").file(DIPLOME).with(user(personne(numeroDe(personne)))).with(csrf()));
+	}
+
+	/**
+	 * Une demande déposée avant la confirmation de l'email. L'inscription le permettait : une base peut encore en contenir.
+	 *
+	 * @return le fichier du diplôme
+	 */
+	private Path ancienneDemande(String personne) throws Exception {
+		long demande = jeu.demande(numeroDe(personne), null);
+		Path diplome = fichier(jeu.numero("INSERT INTO document (demande_id, nom_fichier) VALUES (?, 'master') RETURNING id", demande));
+		Files.createDirectories(diplome.getParent());
+		return Files.write(diplome, DIPLOME.getBytes());
 	}
 
 	@Test
@@ -270,17 +331,18 @@ class CompteIT extends TestIntegration {
 		confirmer(courrier.dernierJeton("zoe"), "une phrase assez longue").andExpect(redirectedUrl("/accueil?bienvenue"));
 		connecter("zoe", "une phrase assez longue").andExpect(authenticated()).andExpect(redirectedUrl("/accueil"));
 		connecter("zoe", "la phrase du pirate").andExpect(unauthenticated());
-		assertThat(compter("demande_enseignant d JOIN utilisateur u ON u.id = d.enseignant_id", "u.email = 'zoe@exemple.bj'")).isZero();
+		assertThat(base.queryForObject("SELECT role FROM utilisateur WHERE email = 'zoe@exemple.bj'", String.class)).isEqualTo("ETUDIANT");
 	}
 
 	@Test
-	@DisplayName("RG-41 : un enseignant qui s’inscrit deux fois avant de confirmer garde une seule demande")
+	@DisplayName("RG-41 : un enseignant qui s’inscrit deux fois avant de confirmer garde un seul compte, et y dépose sa demande")
 	void enseignantInscritDeuxFois() throws Exception {
 		inscrireEnseignant("paul", "une phrase assez longue").andExpect(status().isOk());
 		inscrireEnseignant("paul", "une phrase plus récente").andExpect(status().isOk());
-		assertThat(compter("document", "nom_fichier LIKE 'master%'")).isEqualTo(1);
+		assertThat(compter("utilisateur", "email = 'paul@exemple.bj'")).isEqualTo(1);
 		confirmer(courrier.dernierJeton("paul"), "une phrase plus récente").andExpect(authenticated());
-		connecter("paul", "une phrase plus récente").andExpect(authenticated());
+		deposer("paul").andExpect(status().is3xxRedirection());
+		assertThat(demandesDe("paul")).isEqualTo(1);
 	}
 
 	@Test
@@ -362,20 +424,25 @@ class CompteIT extends TestIntegration {
 	}
 
 	@Test
-	@DisplayName("RG-41 : « Mot de passe oublié » rend le compte à la vraie personne, sans la demande déposée par un autre")
-	void oubliRetireLaDemande() throws Exception {
+	@DisplayName("RG-35, RG-41 : « Mot de passe oublié » avant la confirmation active le compte, qui dépose ensuite ses diplômes")
+	void oubliAvantConfirmation() throws Exception {
 		inscrireEnseignant("zoe", "la phrase du pirate");
-		long diplome = jeu.numero("SELECT max(id) FROM document");
 		changer(demanderLien("zoe"), "une phrase assez longue").andExpect(status().isOk());
-		assertThat(demandesDe("zoe")).isZero();
-		assertThat(fichier(diplome)).doesNotExist();
 		connecter("zoe", "la phrase du pirate").andExpect(unauthenticated());
 		connecter("zoe", "une phrase assez longue").andExpect(authenticated());
-		long zoe = jeu.numero("SELECT id FROM utilisateur WHERE email = 'zoe@exemple.bj'");
-		lire(zoe, "/enseignant/cours").andExpect(status().isForbidden())
-				.andExpect(content().string(containsString("Vous n’avez pas encore de demande.")));
-		web.perform(multipart("/enseignant/demande").file(DIPLOME).with(user(personne(zoe))).with(csrf())).andExpect(status().is3xxRedirection());
+		deposer("zoe").andExpect(status().is3xxRedirection());
 		assertThat(demandesDe("zoe")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("RG-41 : « Mot de passe oublié » rend le compte à la vraie personne, sans la demande déposée avant la confirmation")
+	void oubliRetireLaDemande() throws Exception {
+		inscrireEnseignant("zoe", "la phrase du pirate");
+		Path diplome = ancienneDemande("zoe");
+		changer(demanderLien("zoe"), "une phrase assez longue").andExpect(status().isOk());
+		assertThat(demandesDe("zoe")).isZero();
+		assertThat(diplome).doesNotExist();
+		connecter("zoe", "une phrase assez longue").andExpect(authenticated());
 	}
 
 	@Test
@@ -383,6 +450,7 @@ class CompteIT extends TestIntegration {
 	void oubliApresConfirmation() throws Exception {
 		inscrireEnseignant("paul", "une phrase assez longue");
 		confirmer(courrier.dernierJeton("paul"), "une phrase assez longue").andExpect(authenticated());
+		deposer("paul").andExpect(status().is3xxRedirection());
 		changer(demanderLien("paul"), "une phrase plus récente").andExpect(status().isOk());
 		inscrireEnseignant("paul", "la phrase du pirate").andExpect(status().isConflict());
 		assertThat(demandesDe("paul")).isEqualTo(1);
@@ -390,17 +458,31 @@ class CompteIT extends TestIntegration {
 	}
 
 	@Test
-	@DisplayName("ENF-04 : les diplômes d’une demande remplacée sont effacés, pas ceux d’une demande gardée")
+	@DisplayName("ENF-04 : une nouvelle inscription efface les diplômes déposés avant la confirmation, sauf si elle est refusée")
 	void diplomesRemplaces() throws Exception {
 		inscrireEnseignant("paul", "une phrase assez longue");
-		long ancien = jeu.numero("SELECT max(id) FROM document");
-		assertThat(fichier(ancien)).exists();
-		web.perform(formulaire(post("/inscription"), "role", "ENSEIGNANT", "prenom", "Paul", "nom", "Aho", "email", "paul@exemple.bj",
-				"motDePasse", "une phrase assez longue").with(csrf())).andExpect(status().isConflict());
-		assertThat(fichier(ancien)).as("inscription refusée : la demande et son fichier restent").exists();
+		Path ancien = ancienneDemande("paul");
+		inscrireEnseignant("paul", "court").andExpect(status().isConflict());
+		assertThat(ancien).as("inscription refusée : la demande et son fichier restent").exists();
+		assertThat(demandesDe("paul")).isEqualTo(1);
 		inscrireEnseignant("paul", "une phrase plus récente").andExpect(status().isOk());
-		assertThat(fichier(jeu.numero("SELECT max(id) FROM document"))).exists();
-		assertThat(fichier(ancien)).doesNotExist();
+		assertThat(ancien).doesNotExist();
+		assertThat(demandesDe("paul")).isZero();
+	}
+
+	@Test
+	@DisplayName("ENF-04 : si la base annule l’inscription au dernier moment, l’ancienne demande garde ses fichiers")
+	void diplomesGardesSiAnnulation() throws Exception {
+		inscrireEnseignant("paul", "une phrase assez longue");
+		Path ancien = ancienneDemande("paul");
+		new TransactionTemplate(transactions).execute(etat -> {
+			etat.setRollbackOnly();
+			String statut = statut(() -> inscrireEnseignant("paul", "une phrase plus récente"));
+			entites.flush();
+			return statut;
+		});
+		assertThat(demandesDe("paul")).isEqualTo(1);
+		assertThat(ancien).exists();
 	}
 
 	@Test
@@ -408,13 +490,13 @@ class CompteIT extends TestIntegration {
 	@DisplayName("ENF-04 : un fichier impossible à effacer ne fait pas échouer l’inscription, et le journal le nomme")
 	void effacementImpossible(CapturedOutput journal) throws Exception {
 		inscrireEnseignant("paul", "une phrase assez longue");
-		Path ancien = fichier(jeu.numero("SELECT max(id) FROM document"));
+		Path ancien = ancienneDemande("paul");
 		Files.delete(ancien);
 		Path piege = Files.createDirectories(ancien.resolve("un dossier plein"));
 		try {
 			inscrireEnseignant("paul", "une phrase plus récente").andExpect(status().isOk());
 			confirmer(courrier.dernierJeton("paul"), "une phrase plus récente").andExpect(authenticated());
-			assertThat(demandesDe("paul")).isEqualTo(1);
+			assertThat(demandesDe("paul")).isZero();
 			assertThat(journal).contains("Fichier diplomes/" + ancien.getFileName() + " à effacer à la main");
 		} finally {
 			Files.delete(piege);
@@ -437,6 +519,7 @@ class CompteIT extends TestIntegration {
 	@DisplayName("RG-41 : une inscription envoyée pendant la confirmation ne l’efface pas")
 	void inscriptionPendantConfirmation() throws Exception {
 		inscrireEnseignant("paul", "une phrase assez longue");
+		ancienneDemande("paul");
 		String jeton = courrier.dernierJeton("paul");
 		var statuts = pendant(() -> confirmer(jeton, "une phrase assez longue"), () -> inscrireEnseignant("paul", "la phrase du pirate"));
 		assertThat(estConfirme("paul")).isTrue();
@@ -458,9 +541,10 @@ class CompteIT extends TestIntegration {
 	@DisplayName("RG-41 : deux inscriptions du même enseignant au même instant gardent la seconde, sans erreur du serveur")
 	void deuxInscriptionsEnsemble() throws Exception {
 		inscrireEnseignant("paul", "une phrase assez longue");
+		ancienneDemande("paul");
 		var statuts = pendant(() -> inscrireEnseignant("paul", "une première reprise"), () -> inscrireEnseignant("paul", "une phrase plus récente"));
 		assertThat(statuts).containsExactly("200", "200");
-		assertThat(demandesDe("paul")).isEqualTo(1);
+		assertThat(demandesDe("paul")).isZero();
 		confirmer(courrier.dernierJeton("paul"), "une phrase plus récente").andExpect(authenticated());
 	}
 
@@ -479,6 +563,7 @@ class CompteIT extends TestIntegration {
 	@DisplayName("RG-41 : une demande dont l’email n’est pas confirmé ne se décide pas, même par une requête directe")
 	void decisionAvantConfirmation() throws Exception {
 		inscrireEnseignant("paul", "une phrase assez longue");
+		ancienneDemande("paul");
 		long demande = jeu.numero("SELECT max(id) FROM demande_enseignant");
 		for (String accepter : new String[] { "true", "false" }) {
 			envoyer(jeu.admin, "/admin/demandes/" + demande + "/decision", "accepter", accepter, "motif", "Illisible").andExpect(status().isConflict())
@@ -486,6 +571,9 @@ class CompteIT extends TestIntegration {
 		}
 		assertThat(compter("demande_enseignant", "id = ? AND decision IS NULL", demande)).isEqualTo(1);
 		assertThat(courrier.de("paul")).as("le lien de confirmation, et aucune réponse").hasSize(1);
+		lire(jeu.admin, "/admin/demandes").andExpect(content().string(not(containsString("Paul Aho"))));
+		confirmer(courrier.dernierJeton("paul"), "une phrase assez longue").andExpect(authenticated());
+		lire(jeu.admin, "/admin/demandes").andExpect(content().string(containsString("Paul Aho")));
 	}
 
 	@Test

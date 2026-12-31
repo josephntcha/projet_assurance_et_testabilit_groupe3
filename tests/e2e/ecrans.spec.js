@@ -1,6 +1,6 @@
 const { writeFileSync } = require('node:fs');
 const { AxeBuilder } = require('@axe-core/playwright');
-const { test, expect, unique, connecter, nouvelEtudiant, ouvrirCours, pdf } = require('./outils');
+const { test, expect, connecter, nouvelEtudiant, nouvelEnseignant, deposer, ouvrirCours, pdf } = require('./outils');
 
 const LARGEURS = [390, 768, 1280];
 /** Les 20 écrans des maquettes, plus la liste des cours, avec la personne qui les voit. */
@@ -150,28 +150,28 @@ test('CT-86 : une semaine avec un créneau pris est sans erreur axe', async ({ p
 
 const LOURD = { ...pdf('master.pdf'), buffer: Buffer.concat([pdf('x').buffer, Buffer.alloc(11 * 1024 * 1024)]) };
 
-async function demandeEnseignant(page, fichier) {
-  await page.goto('/inscription?role=ENSEIGNANT');
-  await page.getByLabel('Prénom').fill('Paul');
-  await page.getByLabel('Nom', { exact: true }).fill('Aho');
-  await page.getByLabel('Email').fill(`${unique('paul')}@exemple.bj`);
-  await page.getByLabel('Mot de passe', { exact: true }).fill('une phrase assez longue');
-  await page.getByLabel('Diplômes et certifications').setInputFiles(fichier);
-  await page.getByRole('button', { name: 'Envoyer ma demande' }).click();
+const refusDuNavigateur = (page) => page.getByLabel('Diplômes et certifications').evaluate((champ) => champ.validationMessage);
+
+/** Félicité a une demande refusée : elle peut en déposer une autre. Sans JavaScript, seul le serveur contrôle l'envoi. */
+async function deposerSansJavaScript(browser, fichiers) {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  await connecter(page, 'felicite');
+  await page.goto('/enseignant/demande');
+  await deposer(page, fichiers);
+  return page;
 }
 
-test('CT-87 : un PDF de plus de 10 Mo est refusé avant l’envoi, et la saisie reste', async ({ page }) => {
-  await demandeEnseignant(page, LOURD);
-  expect(await page.getByLabel('Diplômes et certifications').evaluate((champ) => champ.validationMessage)).toContain('10 Mo au maximum');
-  await expect(page.getByLabel('Prénom')).toHaveValue('Paul');
-  await page.getByLabel('Diplômes et certifications').setInputFiles(pdf('master.pdf'));
-  await page.getByRole('button', { name: 'Envoyer ma demande' }).click();
-  await expect(page.getByRole('status')).toContainText('Ouvrez votre boîte email');
+test('CT-87 : un PDF de plus de 10 Mo est refusé avant l’envoi, et un autre fichier passe ensuite', async ({ page, request }) => {
+  await nouvelEnseignant(page, request);
+  await deposer(page, LOURD);
+  expect(await refusDuNavigateur(page)).toContain('10 Mo au maximum');
+  await expect(page.getByText('Il reste une étape : déposez vos diplômes')).toBeVisible();
+  await deposer(page, pdf('master.pdf'));
+  await expect(page.getByText('Votre demande est à l’étude.')).toBeVisible();
 });
 
 test('CT-87 : sans JavaScript, le serveur dit aussi que le fichier est trop lourd', async ({ browser }) => {
-  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
-  await demandeEnseignant(page, LOURD);
+  const page = await deposerSansJavaScript(browser, LOURD);
   await expect(page.getByRole('alert')).toContainText('Cet envoi est trop lourd.');
   await expect(page.getByRole('alert')).toContainText('10 Mo au maximum chacun, et 40 Mo au maximum ensemble');
   await page.context().close();
@@ -183,13 +183,6 @@ function gros(essai, nom, mo) {
   writeFileSync(chemin, Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(mo * 1024 * 1024, 32)]));
   return chemin;
 }
-
-test('CT-87 : un PDF trop lourd ne bloque plus l’inscription après un retour à « Étudiant »', async ({ page }) => {
-  await demandeEnseignant(page, LOURD);
-  await page.getByRole('radio', { name: /Étudiant/ }).check();
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
-  await expect(page.getByRole('status')).toContainText('Ouvrez votre boîte email');
-});
 
 test('CT-87 : un PDF trop lourd dans une section repliée la rouvre pour montrer le message', async ({ page }) => {
   await connecter(page, 'koffi');
@@ -203,18 +196,16 @@ test('CT-87 : un PDF trop lourd dans une section repliée la rouvre pour montrer
   await expect(page.getByLabel('Fichier PDF')).toBeFocused();
 });
 
-test('CT-87 : plus de 40 Mo ensemble est refusé avant l’envoi', async ({ page }, essai) => {
-  await demandeEnseignant(page, ['a', 'b', 'c', 'd', 'e'].map((nom) => gros(essai, `${nom}.pdf`, 9)));
-  expect(await page.getByLabel('Diplômes et certifications').evaluate((champ) => champ.validationMessage)).toContain('40 Mo au maximum');
-  await expect(page.getByLabel('Prénom')).toHaveValue('Paul');
-  await page.getByLabel('Diplômes et certifications').setInputFiles(['a', 'b', 'c', 'd'].map((nom) => gros(essai, `${nom}.pdf`, 9)));
-  await page.getByRole('button', { name: 'Envoyer ma demande' }).click();
-  await expect(page.getByRole('status')).toContainText('Ouvrez votre boîte email');
+test('CT-87 : plus de 40 Mo ensemble est refusé avant l’envoi', async ({ page, request }, essai) => {
+  await nouvelEnseignant(page, request);
+  await deposer(page, ['a', 'b', 'c', 'd', 'e'].map((nom) => gros(essai, `${nom}.pdf`, 9)));
+  expect(await refusDuNavigateur(page)).toContain('40 Mo au maximum');
+  await deposer(page, ['a', 'b', 'c', 'd'].map((nom) => gros(essai, `${nom}.pdf`, 9)));
+  await expect(page.getByText('Votre demande est à l’étude.')).toBeVisible();
 });
 
 test('CT-87 : sans JavaScript, un envoi de 45 Mo reçoit une page claire et pas une coupure', async ({ browser }, essai) => {
-  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
-  await demandeEnseignant(page, ['a', 'b', 'c', 'd', 'e'].map((nom) => gros(essai, `${nom}.pdf`, 9)));
+  const page = await deposerSansJavaScript(browser, ['a', 'b', 'c', 'd', 'e'].map((nom) => gros(essai, `${nom}.pdf`, 9)));
   await expect(page.getByRole('alert')).toContainText('Cet envoi est trop lourd.', { timeout: 20_000 });
   await page.context().close();
 });

@@ -48,7 +48,7 @@ public class AccueilSelonRole extends SavedRequestAwareAuthenticationSuccessHand
 	public static String adresse(Authentication personne) {
 		return switch (personne.getAuthorities().iterator().next().getAuthority()) {
 			case "ROLE_ADMINISTRATEUR" -> "/admin/demandes";
-			case "ROLE_ENSEIGNANT" -> "/seances";
+			case "ROLE_ENSEIGNANT" -> "/enseignant";
 			default -> "/accueil";
 		};
 	}

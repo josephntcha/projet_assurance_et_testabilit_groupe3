@@ -70,8 +70,8 @@ public class Utilisateur {
 	}
 
 	/**
-	 * Le lien reçu par email prouve aussi que l'adresse est à cette personne (RG-35). Si elle n'était pas encore confirmée,
-	 * une demande déjà déposée disparaît : rien ne prouve que cette personne l'a envoyée (RG-41).
+	 * Le lien reçu par email prouve aussi que l'adresse est à cette personne (RG-35). Une demande se dépose après la
+	 * confirmation, mais l'inscription l'a permis avant : celle-là disparaît, rien ne prouve qui l'a envoyée (RG-41).
 	 */
 	public void reinitialiser(String motDePasseHache, Instant instant) {
 		motDePasse = motDePasseHache;
@@ -83,7 +83,7 @@ public class Utilisateur {
 
 	/**
 	 * S'inscrire de nouveau avant d'avoir confirmé : la dernière saisie remplace la première, rôle compris. Une demande
-	 * déposée avec l'ancienne saisie disparaît : rien ne prouvait qui l'avait envoyée (RG-41).
+	 * déposée avant la confirmation disparaît, comme dans {@link #reinitialiser} (RG-41).
 	 */
 	public void reprendreInscription(Utilisateur nouveau) {
 		role = nouveau.role;

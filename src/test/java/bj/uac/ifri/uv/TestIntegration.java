@@ -75,7 +75,7 @@ public abstract class TestIntegration {
 	@Autowired
 	protected PlatformTransactionManager transactions;
 	@Autowired
-	private EntityManager entites;
+	protected EntityManager entites;
 
 	@DynamicPropertySource
 	static void reglages(DynamicPropertyRegistry registre) throws java.io.IOException {
@@ -176,7 +176,7 @@ public abstract class TestIntegration {
 		}
 	}
 
-	private static String statut(Callable<ResultActions> requete) {
+	protected static String statut(Callable<ResultActions> requete) {
 		try {
 			return String.valueOf(requete.call().andReturn().getResponse().getStatus());
 		} catch (Exception erreur) {

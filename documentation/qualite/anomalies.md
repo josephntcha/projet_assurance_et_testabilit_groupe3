@@ -1,8 +1,8 @@
 # Fiches d’anomalies
 
-Anomalies trouvées pendant le développement et les essais du groupe, au format du plan qualité (6.3). Aucune n’est ouverte. Chacune est couverte par un test relancé à chaque campagne (EQ-15), sauf les points signalés dans les fiches A-26, A-29, A-41 et A-47, vérifiés à la main.
+Anomalies trouvées pendant le développement et les essais du groupe, au format du plan qualité (6.3). Les 50 sont corrigées, aucune n’est ouverte. Chacune est couverte par un test relancé à chaque campagne (EQ-15), sauf les points signalés dans les fiches A-26, A-29, A-41 et A-47, vérifiés à la main.
 
-Les tests ont été lancés sans la correction, et ils ont échoué, comme il se doit. Pour A-01, l’heure décalée a été provoquée avec le réglage `hibernate.jdbc.time_zone=UTC` ; retirer seulement la ligne ajoutée par la correction ne décale rien aujourd’hui. A-13 à A-47 viennent de deux analyses du projet faites avant l’évaluation. Pour A-31 à A-47, chaque test a été écrit avant la correction et a échoué.
+Les tests ont été lancés sans la correction, et ils ont échoué, comme il se doit. Pour A-01, l’heure décalée a été provoquée avec le réglage `hibernate.jdbc.time_zone=UTC` ; retirer seulement la ligne ajoutée par la correction ne décale rien aujourd’hui. A-13 à A-47 viennent de deux analyses du projet faites avant l’évaluation, et A-48 à A-50 des derniers contrôles. Pour A-31 à A-50, chaque test a été écrit avant la correction et a échoué.
 
 Le responsable est à compléter par le groupe : les corrections ont été écrites avec Claude Code, et personne du groupe ne les a encore relues. L’état « vérifiée » veut dire que le test passe, ou que la vérification à la main décrite dans la fiche a réussi.
 
@@ -55,6 +55,9 @@ Le responsable est à compléter par le groupe : les corrections ont été écri
 | A-45 | Deux cours publiés peuvent porter le même titre | RG-42 | Majeure | Vérifiée |
 | A-46 | Des pages perdent une saisie ou la place de la personne | EF-05, EF-19, CT-87 | Mineure | Vérifiée |
 | A-47 | Une sauvegarde peut entrer dans le dépôt | EQ-17 | Mineure | Vérifiée |
+| A-48 | Le catalogue décrit mal l’ouverture d’un compte enseignant | EF-02 | Mineure | Vérifiée |
+| A-49 | Un titre pris au même instant fait perdre la saisie | RG-42 | Mineure | Vérifiée |
+| A-50 | Deux enseignants peuvent créer un rond de prérequis au même instant | RG-06 | Mineure | Vérifiée |
 
 ## A-01 — Les créneaux sont enregistrés avec une heure de décalage
 
@@ -261,7 +264,7 @@ Le responsable est à compléter par le groupe : les corrections ont été écri
 - **Étapes :** s’inscrire avec l’email de quelqu’un d’autre ; la vraie personne ouvre le lien qu’elle reçoit.
 - **Attendu :** aucun accès pour l’inconnu. **Obtenu :** un compte confirmé, avec le mot de passe de l’inconnu.
 - **Correction :** le lien ouvre une page qui demande le mot de passe choisi à l’inscription. Un mauvais mot de passe ne consomme pas le lien. L’email dit quoi faire si l’on n’a rien demandé.
-- **Reste :** tant qu’un enseignant n’a pas confirmé son email, une personne qui se réinscrit avec cette adresse remplace sa demande. Voir les limites connues du [guide du développeur](../developpeur.md).
+- **Depuis :** l’enseignant dépose ses diplômes après la confirmation. Une personne qui se réinscrit avec son adresse ne peut donc plus remplacer sa demande.
 
 ## A-33 : Deux actions au même instant sur un compte se contredisent
 
@@ -285,7 +288,7 @@ Le responsable est à compléter par le groupe : les corrections ont été écri
 
 - **Étapes :** choisir un PDF de 11 Mo, puis revenir à « Étudiant » ; ou replier la section du PDF d’un cours, puis enregistrer.
 - **Attendu :** l’inscription de l’étudiant ; le message sur le fichier. **Obtenu :** un bouton qui ne fait rien, sous Chrome et Firefox.
-- **Correction :** le champ des diplômes ne compte plus pour un étudiant. Une section repliée s’ouvre quand un de ses champs est refusé.
+- **Correction :** une section repliée s’ouvre quand un de ses champs est refusé. Pour un étudiant, le champ des diplômes ne comptait plus ; depuis, il a quitté la page d’inscription.
 
 ## A-37 : Un envoi de plus de 40 Mo affiche une coupure de connexion
 
@@ -304,6 +307,7 @@ Le responsable est à compléter par le groupe : les corrections ont été écri
 - **Étapes :** accepter par une requête directe une demande que la page ne montre pas encore ; ou reprendre avec « Mot de passe oublié » un compte ouvert par quelqu’un d’autre.
 - **Attendu :** un refus ; un compte sans la demande de l’inconnu. **Obtenu :** la demande acceptée ; un compte confirmé avec les diplômes de l’inconnu.
 - **Correction :** la décision vérifie la confirmation (`DemandeEnseignant.decider`). « Mot de passe oublié » retire une demande déposée avant la confirmation : la personne en dépose une nouvelle.
+- **Depuis :** une demande se dépose seulement après la confirmation. Ces deux contrôles restent, pour les demandes déposées avant ce changement.
 
 ## A-40 : Base arrêtée, la connexion annonce un mauvais mot de passe
 
@@ -335,6 +339,7 @@ Le responsable est à compléter par le groupe : les corrections ont été écri
 - **Étapes :** s’inscrire deux fois comme enseignant avant de confirmer, puis regarder le dossier des diplômes.
 - **Attendu :** les fichiers de la dernière demande. **Obtenu :** ceux des deux.
 - **Correction :** quand un diplôme quitte la base, son fichier est effacé, une fois l’inscription enregistrée (`MenageDiplomes`). Un effacement impossible est noté dans le journal, et l’inscription reste valable. Les fichiers laissés avant cette correction ne sont pas effacés.
+- **Depuis :** aucun diplôme n’est déposé avant la confirmation. La correction sert encore pour les demandes déposées avant ce changement.
 
 ## A-45 : Deux cours publiés peuvent porter le même titre
 
@@ -355,6 +360,28 @@ Le responsable est à compléter par le groupe : les corrections ont été écri
 - **Attendu :** rien à ajouter. **Obtenu :** `uv.dump` et `fichiers.tgz`, qui contiennent les emails et les diplômes. La restauration ne disait pas de redémarrer l’application.
 - **Correction :** Git ignore ces fichiers, et le guide donne le redémarrage.
 - **Vérification :** vérifié à la main avec `git check-ignore`.
+
+## A-48 : Le catalogue décrit mal l’ouverture d’un compte enseignant
+
+- **Étapes :** ouvrir le catalogue sans être connecté, et lire « Vous enseignez ? ».
+- **Attendu :** l’administrateur étudie la demande avant de laisser publier. **Obtenu :** « avant de vous ouvrir un compte », alors que le compte s’ouvre dès la confirmation de l’email.
+- **Cause :** la phrase, reprise de la maquette, n’a pas suivi le nouveau parcours des enseignants (`catalogue.html`).
+- **Correction :** « Créez votre compte, puis déposez vos diplômes. L’administrateur les étudie avant de vous laisser publier. » La maquette est à mettre à jour.
+
+## A-49 : Un titre pris au même instant fait perdre la saisie
+
+- **Étapes :** deux enseignants publient au même instant un cours du même titre.
+- **Attendu :** le second lit « Un cours publié porte déjà ce titre », avec son formulaire encore rempli. **Obtenu :** « Cet enregistrement existe déjà ou est encore utilisé », sans le formulaire. Un seul cours est publié, comme prévu.
+- **Cause :** la base refusait le second après le contrôle de l’application, et ce refus passait par la page générale (`Erreurs`).
+- **Correction :** les formulaires de cours s’enregistrent l’un après l’autre, grâce à un verrou dans la base (`CoursRepository.attendreSonTour`). Le second voit donc le titre du premier. L’index unique reste.
+
+## A-50 : Deux enseignants peuvent créer un rond de prérequis au même instant
+
+- **Étapes :** au même instant, un enseignant demande le cours B avant A, et l’autre le cours A avant B.
+- **Attendu :** le second est refusé, comme quand les envois se suivent (A-23). **Obtenu :** les deux sont enregistrés.
+- **Cause :** chaque envoi cherchait un rond sans voir l’autre, qui n’était pas encore enregistré (`Cours.exiger`). Aucun verrou ne les faisait attendre.
+- **Gravité :** mineure, à confirmer par le groupe. Le cahier n’interdit pas les ronds, c’est un choix du projet, et un prérequis ne bloque pas l’accès à un cours (RG-08).
+- **Correction :** le même verrou que pour A-49. Un rond créé avant cette correction reste en place : il ne bloque aucune page.
 
 ## Essais corrigés
 

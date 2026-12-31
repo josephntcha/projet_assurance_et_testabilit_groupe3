@@ -9,7 +9,7 @@ baseline_revision: "NO_VCS"
 
 # Résultat
 
-Code : `src/main/java/bj/uac/ifri/uv/compte/CompteService.java`, `src/main/java/bj/uac/ifri/uv/compte/ConfirmationService.java`, `src/main/java/bj/uac/ifri/uv/compte/InscriptionEtudiant.java`, `src/main/java/bj/uac/ifri/uv/compte/OubliMotDePasse.java`, `src/main/java/bj/uac/ifri/uv/compte/MotDePasseService.java`, `src/main/java/bj/uac/ifri/uv/compte/LiensCompte.java`, `src/main/java/bj/uac/ifri/uv/commun/Jetons.java`
+Code : `src/main/java/bj/uac/ifri/uv/compte/CompteService.java`, `src/main/java/bj/uac/ifri/uv/compte/ConfirmationService.java`, `src/main/java/bj/uac/ifri/uv/compte/InscriptionCompte.java`, `src/main/java/bj/uac/ifri/uv/compte/OubliMotDePasse.java`, `src/main/java/bj/uac/ifri/uv/compte/MotDePasseService.java`, `src/main/java/bj/uac/ifri/uv/compte/LiensCompte.java`, `src/main/java/bj/uac/ifri/uv/commun/Jetons.java`
 
 ## Verification & AC Proof
 

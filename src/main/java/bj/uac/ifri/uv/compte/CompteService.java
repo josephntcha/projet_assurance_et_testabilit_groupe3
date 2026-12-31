@@ -28,7 +28,7 @@ public class CompteService {
 		return comptes.inscrire(Utilisateur.etudiant(identite, hache, horloge.instant()));
 	}
 
-	/** Même règle pour un enseignant : sa demande n'est montrée qu'après la confirmation de l'email (RG-41). */
+	/** Même règle pour un enseignant : il dépose ses diplômes une fois l'email confirmé (RG-41). */
 	public Utilisateur enseignant(Identite identite, String motDePasse) {
 		String hache = motsDePasse.hacher(motDePasse);
 		return comptes.inscrire(Utilisateur.enseignant(identite, hache, horloge.instant()));

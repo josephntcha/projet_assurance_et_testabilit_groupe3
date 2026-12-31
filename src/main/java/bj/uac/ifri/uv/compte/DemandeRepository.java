@@ -14,7 +14,7 @@ import jakarta.persistence.LockModeType;
 
 public interface DemandeRepository extends JpaRepository<DemandeEnseignant, Long> {
 
-	/** Une demande n'arrive chez l'administrateur que si l'email de l'enseignant est confirmé (RG-41). */
+	/** Une demande n'arrive chez l'administrateur que si l'email est confirmé (RG-41) : d'anciennes demandes ne le sont pas. */
 	@Query("""
 			SELECT d FROM DemandeEnseignant d JOIN FETCH d.enseignant e WHERE d.decision IS NULL AND e.emailConfirmeLe IS NOT NULL
 			ORDER BY d.deposeeLe, d.id""")

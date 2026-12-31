@@ -28,17 +28,14 @@ public class CompteController {
 
 	private static final String LIEN_PERIME = "redirect:/connexion?lienPerime";
 
-	private final InscriptionEtudiant etudiants;
+	private final InscriptionCompte inscriptions;
 	private final ConfirmationService confirmation;
-	private final InscriptionEnseignant enseignants;
 	private final DepotDiplomes depot;
 	private final DemandeService demandes;
 
-	public CompteController(InscriptionEtudiant etudiants, ConfirmationService confirmation, InscriptionEnseignant enseignants,
-			DepotDiplomes depot, DemandeService demandes) {
-		this.etudiants = etudiants;
+	public CompteController(InscriptionCompte inscriptions, ConfirmationService confirmation, DepotDiplomes depot, DemandeService demandes) {
+		this.inscriptions = inscriptions;
 		this.confirmation = confirmation;
-		this.enseignants = enseignants;
 		this.depot = depot;
 		this.demandes = demandes;
 	}
@@ -56,14 +53,13 @@ public class CompteController {
 
 	@PostMapping("/inscription")
 	String inscrire(@RequestParam Role role, @RequestParam String prenom, @RequestParam String nom, @RequestParam String email,
-			@RequestParam String motDePasse, @RequestParam(required = false) List<MultipartFile> diplomes, Model page,
-			HttpServletResponse reponse) {
+			@RequestParam String motDePasse, Model page, HttpServletResponse reponse) {
 		page.addAttribute("role", role).addAttribute("prenom", prenom).addAttribute("nom", nom).addAttribute("email", email);
 		try {
 			if (role == Role.ENSEIGNANT) {
-				enseignants.inscrire(new Identite(prenom, nom, email), motDePasse, FichierPdf.tous(diplomes));
+				inscriptions.enseignant(new Identite(prenom, nom, email), motDePasse);
 			} else {
-				etudiants.inscrire(new Identite(prenom, nom, email), motDePasse);
+				inscriptions.etudiant(new Identite(prenom, nom, email), motDePasse);
 			}
 			page.addAttribute("envoye", true);
 		} catch (RegleNonRespectee refus) {
@@ -80,7 +76,7 @@ public class CompteController {
 		return confirmation.lienValide(jeton) ? "confirmation" : LIEN_PERIME;
 	}
 
-	/** Le compte activé mène directement à l'accueil, ou à la demande de l'enseignant. */
+	/** Le compte activé mène directement à l'accueil, ou à la page où l'enseignant dépose ses diplômes. */
 	@PostMapping("/confirmation")
 	String confirmer(@RequestParam String jeton, @RequestParam String motDePasse, Model page, HttpServletRequest requete,
 			HttpServletResponse reponse) {
@@ -104,6 +100,12 @@ public class CompteController {
 		contexte.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(compte, null, compte.getAuthorities()));
 		SecurityContextHolder.setContext(contexte);
 		new HttpSessionSecurityContextRepository().saveContext(contexte, requete, reponse);
+	}
+
+	/** Première page d'un enseignant connecté : ses séances, ou ses diplômes tant qu'il n'a rien déposé (EF-02). */
+	@GetMapping("/enseignant")
+	String accueilEnseignant(@AuthenticationPrincipal CompteConnecte personne) {
+		return demandes.demandes(personne.id()).isEmpty() ? "redirect:/enseignant/demande" : "redirect:/seances";
 	}
 
 	@GetMapping("/enseignant/demande")

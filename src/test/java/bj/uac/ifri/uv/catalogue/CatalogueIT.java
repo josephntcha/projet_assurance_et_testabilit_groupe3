@@ -448,13 +448,41 @@ class CatalogueIT extends TestIntegration {
 	}
 
 	@Test
-	@DisplayName("RG-42 : deux enseignants qui publient le même titre au même instant : un seul cours est publié")
+	@DisplayName("RG-42 : deux enseignants qui publient le même titre au même instant : un seul cours est publié, l’autre garde sa saisie")
 	void titreDejaPrisEnsemble() throws Exception {
 		long un = brouillon("Algèbre");
 		envoyer(jeu.rachelle, "/enseignant/cours", "titre", "ALGÈBRE").andExpect(status().is3xxRedirection());
 		long autre = jeu.numero("SELECT max(id) FROM cours");
-		var statuts = pendant(() -> publier(jeu.koffi, un, "Algèbre"), () -> publier(jeu.rachelle, autre, "ALGÈBRE"));
+		var page = new java.util.concurrent.atomic.AtomicReference<String>();
+		var statuts = pendant(() -> publier(jeu.koffi, un, "Algèbre"), () -> envoyer(jeu.rachelle, "/enseignant/cours/" + autre, "action", "PUBLIER",
+				"titre", "ALGÈBRE", "description", "Un long texte de Rachelle.").andDo(reponse -> page.set(reponse.getResponse().getContentAsString())));
 		assertThat(statuts).containsExactly("302", "409");
+		assertThat(page.get()).as("la vraie raison, et la saisie gardée").contains("Un cours publié porte déjà ce titre.", "Un long texte de Rachelle.");
 		assertThat(base.queryForList("SELECT id FROM cours WHERE lower(titre) = 'algèbre' AND publie_le IS NOT NULL", Long.class)).containsExactly(un);
+	}
+
+	@Test
+	@DisplayName("RG-06 : deux enseignants qui se demandent leurs cours au même instant ne créent pas de rond")
+	void rondEnsemble() throws Exception {
+		long un = brouillon("Algèbre");
+		publier(jeu.koffi, un, "Algèbre").andExpect(status().is3xxRedirection());
+		envoyer(jeu.rachelle, "/enseignant/cours", "titre", "Analyse").andExpect(status().is3xxRedirection());
+		long autre = jeu.numero("SELECT max(id) FROM cours");
+		publier(jeu.rachelle, autre, "Analyse").andExpect(status().is3xxRedirection());
+		var statuts = pendant(() -> demander(jeu.koffi, un, "Algèbre", "Analyse"), () -> demander(jeu.rachelle, autre, "Analyse", "Algèbre"));
+		assertThat(statuts).containsExactly("302", "409");
+		assertThat(base.queryForList("SELECT cours_id FROM prerequis_cours WHERE cours_id IN (?, ?)", Long.class, un, autre)).containsExactly(un);
+	}
+
+	private ResultActions demander(long enseignant, long cours, String titre, String requis) throws Exception {
+		return envoyer(enseignant, "/enseignant/cours/" + cours, "action", "AJOUTER_PREREQUIS", "titre", titre, "description", "Une description.",
+				"prerequis", requis);
+	}
+
+	@Test
+	@DisplayName("EF-02 : le catalogue dit que l’enseignant crée son compte, puis dépose ses diplômes avant de publier")
+	void invitationEnseignant() throws Exception {
+		web.perform(get("/")).andExpect(content().string(containsString("avant de vous laisser publier")))
+				.andExpect(content().string(not(containsString("avant de vous ouvrir un compte"))));
 	}
 }

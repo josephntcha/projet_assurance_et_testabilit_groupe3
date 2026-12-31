@@ -18,14 +18,15 @@ Rien n'est commité. Le détail de chaque défaut (étapes, attendu, obtenu, cor
 | Faille 2 | `VideoJaas.clePrivee` | `VideoTest.cleDeSshKeygen`, clé réelle dans Docker | Salle 503 avant, 200 avec jeton ensuite. Vrai compte JaaS : NOT VERIFIED |
 | Faille 3 (RG-40) | `ReservationRepository.exigerEtudiantLibre` | `ReservationIT.seancesEnMemeTemps` | Échec avant, réussi ensuite. `heureLiberee` et `seanceJusteAvant` passaient déjà : leur valeur est prouvée par mutation, plus bas |
 | Faille 4 | `error.html`, `uv.js` | Deux essais CT-87 de `ecrans.spec.js` | Échec avant, réussi ensuite |
-| Faille 5 (RG-41) | `OuvertureEnseignant`, `Utilisateur`, `V4__email_enseignant.sql` | `CompteIT.emailDUnAutre`, `enseignantInscritDeuxFois` | Échec avant, réussi ensuite. V4 essayée sur une base existante |
+| Faille 5 (RG-41) | `OuvertureEnseignant` (devenu `InscriptionCompte`), `Utilisateur`, `V4__email_enseignant.sql` | `CompteIT.emailDUnAutre`, `enseignantInscritDeuxFois` | Échec avant, réussi ensuite. V4 essayée sur une base existante |
 | Faille 6 | `creneaux.html` | `ReservationIT.nomDuCreneau`, essai axe CT-86 | Échec avant, réussi ensuite |
 | Défauts légers | fiches A-18 à A-30 | tests cités par leur cas, essais Docker à la main pour A-29 et A-30 | Échec avant, réussi ensuite |
 | Documentation | `documentation/`, `DEMARRAGE.md`, `README.md` | Sauvegarde, restauration, premier administrateur, journal, SMTP avec STARTTLS | Procédures exécutées |
 | Preuves A-01 à A-07 | aucune | Correction retirée dans une copie, puis test lancé | Échec pour A-02 à A-07. A-01 : voir `anomalies.md` |
 | Campagne après cette première étape | aucune | `./mvnw verify`, `npx playwright test` | 152 et 58 essais, 0 échec |
 | Constats de la revue « high » | 19 points cochés plus bas, fiches A-31 à A-47 | tableau « Preuves des corrections » | Test vu en échec avant chaque changement de comportement, réussi ensuite |
-| Campagne finale, 31 décembre | aucune | `./mvnw verify`, `npx playwright test` | 198 tests Java et 68 essais navigateur (34 sous Chrome, 34 sous Firefox), 0 échec. 45 services : CBO 5 au plus, LCOM 0. McCabe : 10 au plus en Java, 7 en JavaScript |
+| Diplômes déposés après la confirmation | `InscriptionCompte`, `CompteController`, `inscription.html`, `enseignant/demande.html` | dernière section | Test vu en échec avant le changement, réussi ensuite |
+| Campagne avant ce changement, 31 décembre | aucune | `./mvnw verify`, `npx playwright test` | 198 tests Java et 68 essais navigateur (34 sous Chrome, 34 sous Firefox), 0 échec. 45 services : CBO 5 au plus, LCOM 0. McCabe : 10 au plus en Java, 7 en JavaScript |
 
 ## Review
 
@@ -159,7 +160,7 @@ Chaque ligne casse exprès le code dans une copie, puis lance les tests. Sur 32 
 
 - Ruling: RG-42 ne vise que les cours publiés - un brouillon n'est vu que par son auteur - deux brouillons peuvent porter le même titre, le refus arrive à la publication.
 - Ruling: V5 renomme les doublons déjà publiés, « titre (numéro) » - sans cela l'application ne démarrerait plus - un cours peut changer de nom sans que son auteur l'ait demandé.
-- Ruling: « Mot de passe oublié » avant la confirmation supprime la demande d'enseignant - elle a pu être déposée par une autre personne - les diplômes sont à envoyer de nouveau.
+- Ruling: « Mot de passe oublié » avant la confirmation supprime la demande d'enseignant - elle a pu être déposée par une autre personne - les diplômes sont à envoyer de nouveau. Ne concerne plus que les demandes déposées avec l'ancienne inscription : voir la dernière section.
 - Ruling: un créneau ponctuel est limité à un an, comme les plages répétées - l'enseignant ne voyait pas les suivants - aucune séance au-delà d'un an.
 - Ruling: STARTTLS est exigé dès qu'un serveur d'emails est configuré - le guide l'affirmait - un serveur sans STARTTLS ne convient pas.
 - Ruling: jusqu'à 100 Mo, un envoi trop lourd est lu pour afficher un message - au-delà, la connexion peut être coupée - un très gros envoi peut encore finir sans message.
@@ -171,14 +172,123 @@ Chaque ligne casse exprès le code dans une copie, puis lance les tests. Sur 32 
 
 ### Limite de l'option 1
 
-Le lien seul n'active plus rien. En revanche, tant qu'un enseignant n'a pas confirmé son email, un inconnu qui s'inscrit avec la même adresse remplace encore sa demande et ses diplômes. C'est impossible une fois l'email confirmé. Suite proposée, non faite : garder chaque inscription à part jusqu'à sa confirmation.
+Le lien seul n'active plus rien. En revanche, tant qu'un enseignant n'a pas confirmé son email, un inconnu qui s'inscrit avec la même adresse remplace encore sa demande et ses diplômes. C'est impossible une fois l'email confirmé.
+
+**Levée le 31 décembre :** l'enseignant dépose ses diplômes après la confirmation. Il n'y a plus de demande à remplacer avant.
 
 ### Autres limites
 
-- Deux publications du même titre au même instant : une seule réussit, l'autre personne voit une page d'erreur générale et perd sa saisie.
+- Deux publications du même titre au même instant : une seule réussit, l'autre personne perdait sa saisie. Corrigé depuis (A-49).
 - Les fichiers de diplômes devenus inutiles avant cette correction ne sont pas effacés.
-- La charge, la mémoire et l'arrêt brutal n'ont pas été mesurés de nouveau.
+- La charge, la mémoire et l'arrêt brutal n'avaient pas été mesurés de nouveau à cette étape. C'est fait depuis, après le dépôt des diplômes : 64 ms, 349 Mo, 0 réservation perdue sur 20.
 
 ### Relecture des corrections
 
 Niveau « low », deux passes par l'auteur des corrections : le code, puis les règles du projet et les documents. Corrigé pendant cette relecture : titre saisi perdu après un refus, CBO de `ConfirmationService` et de `RedactionCours` au-dessus de 5, test d'effacement impossible trop faible (mutation survivante). Aucun constat rejeté.
+
+## Diplômes déposés après la confirmation (31 décembre 2026)
+
+Demandé par un membre du groupe, après la revue. Ce n'est pas une anomalie : le parcours change. Point de départ : `ba87a46`. Rien n'est commité.
+
+1. L'enseignant s'inscrit avec son nom, son email et un mot de passe. La page ne demande plus de diplôme.
+2. Il ouvre le lien reçu et saisit son mot de passe. Il est connecté et arrive sur `/enseignant/demande`.
+3. Il dépose ses diplômes. L'administrateur voit alors la demande et décide.
+
+### Preuves
+
+Les tests ont été lancés avant le changement, sur l'application inchangée : 17 échecs sur 56 dans `CompteIT` et `SecuriteIT`, et 10 sur 14 dans les essais navigateur choisis (5 sous Chrome, 5 sous Firefox). Deux échecs Java viennent de la page d'arrivée. Les autres ont la même cause : l'inscription d'un enseignant sans diplôme était refusée, ou elle demandait un fichier. Dans le navigateur, un champ de fichier était présent, ou le bouton « Créer mon compte » manquait. Les 4 essais sans JavaScript passaient déjà : ils vérifient que les limites de 10 Mo et 40 Mo restent sur la page de la demande.
+
+| Comportement | Test | Échec observé avant |
+|---|---|---|
+| Inscription sans diplôme, puis dépôt après la confirmation | `CompteIT.inscriptionEnseignant`, CT-06 et CT-08 de `comptes.spec.js` | 200 attendu, 409 obtenu ; bouton « Créer mon compte » absent |
+| Aucun champ de fichier à l'inscription, fichiers ignorés dans une requête directe | `CompteIT.inscriptionSansDiplome`, EF-02 de `comptes.spec.js` | `type="file"` présent ; 0 champ attendu, 1 obtenu |
+| Demande sans fichier refusée | `CompteIT.demandeSansDiplome` | l'inscription préalable était refusée |
+| Étape retrouvée à chaque connexion | `CompteIT.retourSansDemande`, `accueilSelonRole`, EF-02 de `comptes.spec.js` | `/enseignant` attendu, `/seances` obtenu |
+| « Mot de passe oublié » avant la confirmation, puis dépôt | `CompteIT.oubliAvantConfirmation` | l'inscription préalable était refusée |
+| PDF de plus de 10 Mo, ou plus de 40 Mo ensemble, sur la page de la demande | deux essais CT-87 de `ecrans.spec.js` | bouton « Créer mon compte » absent |
+
+### Demandes déposées avec l'ancienne inscription
+
+Une base qui a utilisé `ba87a46` peut contenir une demande dont l'email n'est pas confirmé. Les contrôles de RG-41 restent donc : demande invisible, décision refusée, demande et fichiers effacés après une nouvelle inscription ou un « Mot de passe oublié ». Les tests placent maintenant cette ancienne demande directement dans la base. Aucune migration n'est nécessaire.
+
+### Contrôle par mutation
+
+16 cassures volontaires dans une copie. 15 ont été détectées du premier coup. « Fichier effacé avant la validation » a survécu : l'adaptation du test l'avait affaibli. `CompteIT.diplomesGardesSiAnnulation` a été ajouté, et la cassure est détectée.
+
+| Code cassé | Tests lancés | Résultat |
+|---|---|---|
+| Verrou de l’inscription retiré | `CompteIT` | 2 échecs sur 43 |
+| Verrou du lien retiré | `CompteIT` | 2 échecs sur 43 |
+| Fichier effacé avant la validation | `CompteIT` | Survivante, puis 1 échec sur 44 avec le nouveau test |
+| Échec d’effacement non rattrapé | `CompteIT` | 1 échec sur 43 |
+| Mot de passe non vérifié à la confirmation | `CompteIT` | 1 échec sur 43 |
+| Administrateur non protégé | `CompteIT` | 1 échec sur 43 |
+| Ancienne demande gardée après « Mot de passe oublié » | `CompteIT` | 1 échec sur 43 |
+| Demandes effacées même après confirmation | `CompteIT` | 1 échec sur 43 |
+| Ancienne demande gardée après une réinscription | `CompteIT` | 3 échecs sur 43 |
+| Rôle non repris à la réinscription | `CompteIT` | 1 échec sur 43 |
+| Ancienne demande visible avant confirmation | `CompteIT` | 1 échec sur 43 |
+| Ancienne demande décidée avant confirmation | `CompteIT` | 1 échec sur 43 |
+| Demande acceptée sans fichier | `CompteIT` | 1 échec sur 44 |
+| Page de demande sans l’étape restante | `CompteIT` | 1 échec sur 44 |
+| Arrivée sur les séances sans demande | `CompteIT` | 1 échec sur 44 |
+| `/enseignant` ouvert à tous les rôles | `SecuriteIT` | 1 échec sur 13 |
+
+### Campagne finale
+
+| Contrôle | Résultat |
+|---|---|
+| `./mvnw verify` | 203 tests, 0 échec |
+| Playwright | 68 essais (34 sous Chrome, 34 sous Firefox), 0 échec |
+| `resultats.mjs` | 87 cas réussis sur 89 ; CT-69 et CT-89 restent à faire à la main ; 62 exigences sur 62 |
+| `mesures.mjs` | 43 services, CBO 5 au plus, LCOM 0 ; lignes couvertes : 100,0 % (services), 96,4 % (tout le code) |
+| McCabe | Java : 10 au plus sur 818 méthodes ; JavaScript : 7 au plus sur 57 fonctions |
+
+Un premier passage de Playwright, à 21 h 29, a donné 4 échecs : les deux essais de la salle, sous les deux navigateurs. La démonstration place une séance dans la demi-heure en cours ; celle-ci finissait à 21 h 30, avant ces essais. La campagne entière, relancée à 21 h 35 sur le même code, ne donne aucun échec. Le guide du développeur dit maintenant quand charger la démonstration.
+
+Charge, mémoire et arrêt brutal, mesurés après ce changement, le 31 décembre : 95 % des requêtes en moins de 64 ms avec 50 utilisateurs, 349 Mo au plus, 0 réservation perdue sur 20 (détail dans `mesures.md`).
+
+Non vérifié : Windows, macOS, lecteur d'écran, vrai compte JaaS, vrai fournisseur d'emails.
+
+### Décisions prises
+
+- Ruling: un seul service d'inscription, `InscriptionCompte` - les deux parcours font maintenant la même chose - `InscriptionEtudiant`, `InscriptionEnseignant` et `OuvertureEnseignant` sont supprimés.
+- Ruling: nouvelle adresse `GET /enseignant`, première page après la connexion - elle lit l'état réel de la demande - une adresse de plus que dans la fiche technique.
+- Ruling: les protections des anciennes demandes restent - une base peut en contenir - un peu de code qui ne sert qu'à ce cas.
+- Ruling: aucun rappel par email à un enseignant qui oublie de déposer ses diplômes - non demandé - l'administrateur ne sait pas que ce compte attend.
+
+### À valider par écrit par le groupe
+
+- **EF-02** (« L'enseignant s'inscrit lui-même et joint ses diplômes ») : l'application le fait maintenant en deux étapes.
+- **Fiche technique, 5.5** : le schéma de séquence enregistre le compte, la demande et les documents ensemble. À corriger dans le PDF, avec l'adresse `GET /enseignant` si le groupe tient le tableau des adresses à jour.
+- **Maquette 03 « Créer un compte »** : rien à changer. Elle montre l'inscription sans champ de diplômes. Aucune maquette ne montre la page de dépôt.
+- **Tickets BMAD** : la phrase d'EF-02 dans `epic-comptes.md` et dans la story de la demande décrit encore l'ancien parcours. Ces fichiers reprennent le cahier et n'ont pas été modifiés.
+
+### Relecture
+
+Niveau « low », deux passes par l'auteur du changement : le code, puis les règles du projet et les documents. Corrigé : l'écriture immédiate de `UtilisateurRepository.inscrire`, devenue inutile. Aucun constat rejeté.
+
+## EQ-05 et corrections A-48 à A-50 (31 décembre 2026)
+
+EQ-05 compte maintenant toutes les anomalies trouvées : 50 pour 87 cas exécutés, soit 42,5 %. Les 50 sont corrigées. La comparaison par étape est dans [mesures.md](../documentation/qualite/mesures.md).
+
+| Point | Test écrit d'abord | Échec observé avant la correction |
+|---|---|---|
+| Phrase du catalogue (A-48) | `CatalogueIT.invitationEnseignant` | « avant de vous laisser publier » absent |
+| Saisie perdue sur un titre pris au même instant (A-49) | `CatalogueIT.titreDejaPrisEnsemble`, renforcé | La vraie raison et la saisie sont absentes de la page |
+| Rond de prérequis créé au même instant (A-50) | `CatalogueIT.rondEnsemble` | Le second envoi n'attend aucun verrou. Un essai jetable montre les deux prérequis enregistrés |
+
+Contrôle par mutation : sans l'appel à `attendreSonTour`, `titreDejaPrisEnsemble` et `rondEnsemble` échouent.
+
+| Contrôle | Résultat |
+|---|---|
+| `./mvnw clean verify` | 205 tests, 0 échec |
+| Playwright | 68 essais (34 sous Chrome, 34 sous Firefox), 0 échec |
+| `resultats.mjs` | 87 cas réussis sur 89 ; CT-69 et CT-89 restent à faire à la main |
+| `mesures.mjs` | 43 services, CBO 5 au plus, LCOM 0 ; McCabe 10 au plus sur 818 méthodes Java |
+
+Un premier lancement de Playwright a échoué parce que l'application d'essai n'avait pas démarré (script non exécutable). Il n'a rien mesuré.
+
+- Ruling: un seul verrou pour tous les formulaires de cours - les titres et les ronds concernent plusieurs cours à la fois - deux enseignants qui enregistrent au même instant attendent l'un après l'autre, y compris pendant le rangement d'un PDF.
+
+Relecture : niveau « low », par l'auteur. Aucun constat. La charge n'a pas été mesurée de nouveau après A-48 à A-50 : son scénario n'enregistre aucun cours.

@@ -55,6 +55,30 @@ async function nouvelEtudiant(page, request, prenom = 'Zoé', motDePasse = 'une 
   return adresse;
 }
 
+/** Inscrit un enseignant par les écrans, confirme son email, et le laisse sur la page où il dépose ses diplômes. */
+async function nouvelEnseignant(page, request) {
+  const nom = unique('Tossou');
+  const adresse = `${nom.toLowerCase()}@exemple.bj`;
+  await page.goto('/inscription');
+  await page.getByRole('radio', { name: /Enseignant/ }).check();
+  await page.getByLabel('Prénom').fill('Clarisse');
+  await page.getByLabel('Nom', { exact: true }).fill(nom);
+  await page.getByLabel('Email').fill(adresse);
+  await page.getByLabel('Mot de passe', { exact: true }).fill('une phrase assez longue');
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page.getByRole('status')).toContainText('Il vous restera à déposer vos diplômes.');
+  await activer(page, request, adresse);
+  await expect(page).toHaveURL(/\/enseignant\/demande$/);
+  await expect(page.getByText('Il reste une étape : déposez vos diplômes')).toBeVisible();
+  return { nom, adresse };
+}
+
+/** Choisit ces fichiers sur la page de la demande, puis l'envoie. */
+async function deposer(page, fichiers) {
+  await page.getByLabel('Diplômes et certifications').setInputFiles(fichiers);
+  await page.getByRole('button', { name: 'Envoyer ma demande' }).click();
+}
+
 /** Ouvre la fiche d'un cours depuis la recherche du catalogue. */
 async function ouvrirCours(page, titre) {
   await page.goto(`/?q=${encodeURIComponent(titre)}`);
@@ -65,4 +89,4 @@ async function ouvrirCours(page, titre) {
 /** Un PDF minuscule mais valable. */
 const pdf = (nom) => ({ name: nom, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') });
 
-module.exports = { test, expect, MOT_DE_PASSE, unique, connecter, quitter, email, lien, activer, nouvelEtudiant, ouvrirCours, pdf };
+module.exports = { test, expect, MOT_DE_PASSE, unique, connecter, quitter, email, lien, activer, nouvelEtudiant, nouvelEnseignant, deposer, ouvrirCours, pdf };

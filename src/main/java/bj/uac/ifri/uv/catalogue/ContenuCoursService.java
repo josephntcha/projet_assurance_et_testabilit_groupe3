@@ -14,7 +14,9 @@ public class ContenuCoursService {
 		this.catalogue = catalogue;
 	}
 
+	/** Première étape du formulaire : deux enseignants qui enregistrent au même instant passent l'un après l'autre. */
 	public void enregistrer(long coursId, long enseignantId, String titre, String description) {
+		catalogue.attendreSonTour();
 		Cours choisi = cours.sien(coursId, enseignantId);
 		if (choisi.estPublie()) {
 			catalogue.exigerTitreLibre(titre.strip(), coursId);

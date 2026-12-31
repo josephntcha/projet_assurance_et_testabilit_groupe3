@@ -24,14 +24,13 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 	}
 
 	/**
-	 * Crée le compte, ou reprend celui qui attend sa confirmation avec cet email. L'écriture est immédiate : l'ancienne
-	 * demande d'un enseignant doit avoir quitté la base avant que la nouvelle y entre. Le compte est verrouillé avant d'être lu :
+	 * Crée le compte, ou reprend celui qui attend sa confirmation avec cet email. Le compte est verrouillé avant d'être lu :
 	 * une confirmation envoyée au même instant n'est pas effacée.
 	 */
 	default Utilisateur inscrire(Utilisateur nouveau) {
 		Utilisateur compte = verrouillerParEmail(nouveau.email()).filter(Utilisateur::attendConfirmation).orElseGet(() -> creer(nouveau));
 		compte.reprendreInscription(nouveau);
-		return saveAndFlush(compte);
+		return compte;
 	}
 
 	@Query("SELECT u FROM Utilisateur u WHERE lower(u.email) = lower(:email)")

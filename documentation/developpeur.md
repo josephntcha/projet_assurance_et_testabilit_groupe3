@@ -68,7 +68,7 @@ docker compose run --rm app demo --effacer
 npm test
 ```
 
-Rechargez la démonstration avant chaque campagne. Évitez entre 23 h et minuit : la salle ouverte passe alors au lendemain, et les deux essais de la salle échouent. `UV_ADRESSE` et `UV_MAILPIT` visent une autre installation que `localhost:8080` et `localhost:8025`.
+Rechargez la démonstration avant chaque campagne, au début d’une demi-heure (par exemple à 14 h 02) : la séance en cours finit à la demi-heure suivante, et les deux essais de la salle échouent après. La campagne dure cinq à six minutes. Évitez entre 23 h et minuit : la salle ouverte passe alors au lendemain, et les deux essais de la salle échouent. `UV_ADRESSE` et `UV_MAILPIT` visent une autre installation que `localhost:8080` et `localhost:8025`.
 
 ### Charge et arrêt brutal
 
@@ -104,18 +104,20 @@ npx --yes eslint@9 --no-config-lookup --rule '{"complexity":["warn",0]}' src/mai
 
 ## Décisions prises pendant la réalisation
 
-- **`GET /enseignant/cours`** s’ajoute aux adresses de la fiche technique : il fallait une page qui liste les cours de l’enseignant.
+- **`GET /enseignant/cours` et `GET /enseignant`** s’ajoutent aux adresses de la fiche technique. La première liste les cours de l’enseignant. La seconde est son arrivée après la connexion : elle mène à ses séances, ou au dépôt des diplômes s’il n’a pas encore de demande.
 - **Une plage dure un an au plus,** pour qu’une erreur de date ne crée pas des milliers de créneaux.
 - **L’inscription dit quand un email est déjà pris,** comme les maquettes. La page « Mot de passe oublié », elle, donne toujours la même réponse.
 - **RG-40, à valider par le groupe : un étudiant n’a pas deux séances en même temps.** Tout tient dans `ReservationRepository` : retirez `exigerEtudiantLibre` et `estOccupe` pour revenir en arrière, avec les tests RG-40 et la phrase du guide.
 - **RG-41, à valider par le groupe : un enseignant confirme son email,** comme un étudiant. Pour revenir en arrière, il faut reprendre :
   - `Utilisateur` : `peutSeConnecter`, `attendConfirmation`, `reprendreInscription` et `reinitialiser` ;
-  - `OuvertureEnseignant`, `CompteService.enseignant`, `UtilisateurRepository.inscrire` et `CompteController` (page d’arrivée) ;
+  - `InscriptionCompte`, `CompteService.enseignant`, `UtilisateurRepository.inscrire` et `CompteController` (page d’arrivée) ;
   - `DemandeRepository.ouvertes` et `DemandeEnseignant.decider` ;
   - `inscription.html`, le guide d’utilisation et les tests RG-41. `V4__email_enseignant.sql` reste : une migration livrée ne se retire pas, et celle-ci ne gêne pas l’ancienne règle.
+- **L’enseignant dépose ses diplômes après la confirmation, à valider par le groupe.** Il s’inscrit, confirme son email, puis envoie sa demande depuis `/enseignant/demande`. Personne ne peut donc déposer ou remplacer une demande avec l’email d’un autre. La fiche technique (5.5) enregistre le compte, la demande et les diplômes ensemble. Pour revenir en arrière : le champ des diplômes dans `inscription.html` et `uv.js`, `CompteController.inscrire`, et un service qui appelle `InscriptionCompte.enseignant` puis `DepotDiplomes.deposer` dans la même transaction.
+- **Une demande déposée avant la confirmation reste protégée.** L’inscription le permettait entre `V4` et ce changement, une base peut donc en contenir. L’administrateur ne la voit pas et ne peut pas la décider. Elle disparaît, avec ses fichiers (`MenageDiplomes`), si la personne se réinscrit ou change son mot de passe avant de confirmer.
 - **RG-42, à valider par le groupe : deux cours publiés n’ont pas le même titre,** majuscules ou non. Un brouillon reste libre. Dans une base qui a déjà des doublons, `V5__titre_unique.sql` garde le titre du plus ancien et ajoute leur numéro aux autres. Pour revenir en arrière : `CoursRepository.exigerTitreLibre` et ses deux appels, les tests RG-42, la phrase du guide, et une nouvelle migration avec `DROP INDEX cours_titre_publie`.
 - **Le lien de confirmation demande le mot de passe.** Le lien prouve que l’adresse est à la personne, le mot de passe prouve que c’est elle qui s’est inscrite.
-- **Le formulaire d’un cours s’enregistre en entier ou pas du tout** (`RedactionCours`).
+- **Le formulaire d’un cours s’enregistre en entier ou pas du tout** (`RedactionCours`). Deux enregistrements au même instant passent l’un après l’autre, grâce à un verrou consultatif de PostgreSQL (`CoursRepository.attendreSonTour`). Il tient aussi avec plusieurs serveurs.
 - **Des prérequis ne tournent pas en rond** (`Cours.exiger`), et une question a 10 réponses au plus (`Redaction`).
 
 ## Limites connues
@@ -125,7 +127,8 @@ npx --yes eslint@9 --no-config-lookup --rule '{"complexity":["warn",0]}' src/mai
 - Quand la messagerie est arrêtée, une réservation attend jusqu’à 6 secondes : les deux emails sont essayés avant d’afficher la page, qui peut ainsi dire qu’ils ne sont pas partis.
 - Trois demandes « Commencer l’examen » envoyées au même instant par un programme ouvrent plusieurs tentatives, comme trois clics successifs. Dans la page, le bouton se bloque après le premier clic.
 - Le PDF d’une ressource retirée reste sur le disque, sans être accessible.
-- Tant qu’un enseignant n’a pas confirmé son email, une personne qui se réinscrit avec cette adresse remplace sa demande et ses diplômes. Il doit alors s’inscrire de nouveau. Une fois l’email confirmé, c’est impossible. Pour l’éviter tout à fait, il faudrait garder chaque inscription à part jusqu’à sa confirmation.
+- Tant qu’un email n’est pas confirmé, une personne qui se réinscrit avec cette adresse remplace le nom et le mot de passe, et le premier lien ne marche plus. La vraie personne s’inscrit de nouveau. Aucun diplôme n’est perdu, car il n’y en a pas encore.
+- Un enseignant qui confirme son email sans déposer ses diplômes ne reçoit pas de rappel. Il retrouve cette étape à chaque connexion.
 - Au-delà de 100 Mo, un envoi sans JavaScript peut afficher une coupure de connexion au lieu du message.
 - L’application parle HTTP. Le HTTPS se place devant, avec un serveur mandataire.
 - La salle simulée ne transmet ni son ni image. La salle JaaS n’a pas encore été essayée avec un vrai compte.

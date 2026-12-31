@@ -59,9 +59,13 @@ Sous 12 points, vous ne pouvez plus réserver. Le score revient à 50, 45 jours 
 
 ### Obtenir son compte
 
-Choisissez « Enseignant » à l’inscription et joignez vos diplômes en PDF, de 10 Mo au plus chacun et 40 Mo ensemble. Ouvrez ensuite le lien reçu par email et saisissez votre mot de passe : votre demande part alors chez l’administrateur. Sa décision arrive par email. En cas de refus, l’email donne le motif, et vous pouvez déposer une nouvelle demande.
+1. Cliquez sur « Créer un compte », choisissez « Enseignant » et un mot de passe.
+2. Ouvrez le lien reçu par email, valable 24 heures, et saisissez ce mot de passe. Votre compte est activé et vous êtes connecté.
+3. Joignez vos diplômes en PDF, de 10 Mo au plus chacun et 40 Mo ensemble, puis cliquez sur « Envoyer ma demande ».
 
-Si vous passez par « Mot de passe oublié » avant d’avoir confirmé votre email, votre compte est activé, mais vos diplômes sont à déposer de nouveau.
+**Sans la troisième étape, l’administrateur ne voit rien.** Si vous la remettez à plus tard, vous la retrouvez à chaque connexion.
+
+La décision arrive par email. En cas de refus, l’email donne le motif, et vous pouvez déposer une nouvelle demande.
 
 ### Publier un cours
 
@@ -95,7 +99,7 @@ Dans « Disponibilités », choisissez un jour qui revient chaque semaine ou une
 
 ### Traiter les demandes
 
-Une demande apparaît quand l’enseignant a confirmé son email. Dans « Demandes », ouvrez les diplômes de la personne, puis cliquez sur « Accepter » ou « Refuser ». Un refus demande un motif, envoyé par email.
+Une demande apparaît quand l’enseignant a confirmé son email et déposé ses diplômes. Dans « Demandes », ouvrez les diplômes de la personne, puis cliquez sur « Accepter » ou « Refuser ». Un refus demande un motif, envoyé par email.
 
 ### Ranger le catalogue
 

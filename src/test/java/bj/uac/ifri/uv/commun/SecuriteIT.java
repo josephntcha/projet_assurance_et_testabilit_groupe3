@@ -50,7 +50,7 @@ class SecuriteIT extends TestIntegration {
 			Map.entry("POST /enseignant/cours/1/questions", "P"), Map.entry("GET /enseignant/demande", "P"), Map.entry("POST /enseignant/demande", "P"),
 			Map.entry("GET /disponibilites", "P"), Map.entry("POST /disponibilites", "P"), Map.entry("POST /creneaux/annulation", "P"),
 			Map.entry("POST /reservations/1/absence", "P"), Map.entry("POST /reservations/1/absence/annulation", "P"),
-			Map.entry("GET /diplomes/1", "PA"), Map.entry("GET /admin/demandes", "A"), Map.entry("POST /admin/demandes/1/decision", "A"),
+			Map.entry("GET /enseignant", "P"), Map.entry("GET /diplomes/1", "PA"), Map.entry("GET /admin/demandes", "A"), Map.entry("POST /admin/demandes/1/decision", "A"),
 			Map.entry("GET /admin/catalogue", "A"), Map.entry("POST /admin/catalogue", "A"), Map.entry("POST /admin/cursus/1/ordre", "A"));
 	/** Ouvertes à toute personne, ou à toute personne connectée. */
 	private static final List<String> OUVERTES = List.of("GET /", "GET /cursus/{id}", "GET /cours/{id}", "GET /inscription", "POST /inscription",
@@ -103,7 +103,7 @@ class SecuriteIT extends TestIntegration {
 	@DisplayName("CT-77 : après la connexion, une page demandée avant ne s’ouvre que si le rôle y a droit")
 	void pageDemandeeAvantConnexion() throws Exception {
 		assertThat(pageApresConnexion("/accueil", "admin")).isEqualTo("/admin/demandes");
-		assertThat(pageApresConnexion("/admin/catalogue", "koffi")).isEqualTo("/seances");
+		assertThat(pageApresConnexion("/admin/catalogue", "koffi")).isEqualTo("/enseignant");
 		assertThat(pageApresConnexion("/adresse-inconnue", "awa")).isEqualTo("/accueil");
 		assertThat(pageApresConnexion("/admin/catalogue", "admin")).isEqualTo("http://localhost/admin/catalogue?continue");
 		assertThat(pageApresConnexion("/cours/" + jeu.statistiques + "/creneaux", "awa"))

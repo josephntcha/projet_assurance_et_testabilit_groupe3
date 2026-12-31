@@ -27,14 +27,11 @@
     ouvreur.focus();
   }));
 
-  /* Inscription : les diplômes ne concernent que l'enseignant */
+  /* Inscription : l'aide dit à l'enseignant qu'il déposera ses diplômes ensuite */
   const inscription = un('[data-inscription]');
   if (inscription) {
     const adapter = () => {
       const role = un('input[name=role]:checked', inscription).value.toLowerCase();
-      un('[data-diplomes]', inscription).hidden = role !== 'enseignant';
-      un('#dip', inscription).required = role === 'enseignant';
-      un('#dip', inscription).disabled = role !== 'enseignant'; // un fichier refusé ne bloque plus un étudiant
       tous('[data-texte-etudiant]', inscription).forEach((e) => { e.textContent = e.getAttribute('data-texte-' + role); });
     };
     tous('input[name=role]', inscription).forEach((choix) => choix.addEventListener('change', adapter));
