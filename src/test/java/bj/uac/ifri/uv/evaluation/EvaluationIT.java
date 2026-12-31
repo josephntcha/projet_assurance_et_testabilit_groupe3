@@ -233,4 +233,26 @@ class EvaluationIT extends TestIntegration {
 		envoyer(jeu.rachelle, "/enseignant/cours/" + jeu.python + "/questions", "orientation", "true", "enonce", "Une de trop", "reponses", "a",
 				"reponses", "b", "bonnes", "0").andExpect(status().isConflict()).andExpect(content().string(containsString("déjà ses 3 questions")));
 	}
+
+	@Test
+	@DisplayName("ENF-08 : un énoncé tient en 2 000 caractères et une réponse en 1 000, comme dans le formulaire")
+	void questionTropLongue() throws Exception {
+		String adresse = "/enseignant/cours/" + jeu.statistiques + "/questions";
+		envoyer(jeu.koffi, adresse, "enonce", "a".repeat(2001), "points", "1", "reponses", "x", "reponses", "y", "bonnes", "0")
+				.andExpect(status().isConflict()).andExpect(content().string(containsString("Écrivez 2000 caractères au maximum.")));
+		envoyer(jeu.koffi, adresse, "enonce", "?", "points", "1", "reponses", "x", "reponses", "b".repeat(1001), "bonnes", "0")
+				.andExpect(status().isConflict()).andExpect(content().string(containsString("Écrivez 1000 caractères au maximum.")));
+		assertThat(compter("question", "true")).isZero();
+		envoyer(jeu.koffi, adresse, "enonce", "a".repeat(2000), "points", "1", "reponses", "x", "reponses", "b".repeat(1000), "bonnes", "0")
+				.andExpect(status().is3xxRedirection());
+	}
+
+	@Test
+	@DisplayName("ENF-08 : un caractère invisible dans une question est retiré, et une réponse qui ne contient que lui est ignorée")
+	void questionCaractereNul() throws Exception {
+		envoyer(jeu.koffi, "/enseignant/cours/" + jeu.statistiques + "/questions", "enonce", "2\0 + 2 ?", "points", "1", "reponses", "\0", "reponses", "4",
+				"reponses", "5", "bonnes", "1").andExpect(status().is3xxRedirection());
+		assertThat(compter("question", "enonce = '2 + 2 ?'")).isEqualTo(1);
+		assertThat(compter("proposition", "true")).isEqualTo(2);
+	}
 }

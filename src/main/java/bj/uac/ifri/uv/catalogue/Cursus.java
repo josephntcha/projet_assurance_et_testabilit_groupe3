@@ -25,6 +25,9 @@ import jakarta.persistence.OrderBy;
 @Entity
 public class Cursus {
 
+	/** Longueur maximale de la description, la même que dans le formulaire. */
+	private static final int DESCRIPTION = 2000;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -47,7 +50,7 @@ public class Cursus {
 
 	public final void decrire(String nouveauTitre, String nouvelleDescription) {
 		titre = obligatoire(nouveauTitre, "un titre");
-		description = obligatoire(nouvelleDescription, "une description");
+		description = obligatoire(nouvelleDescription, "une description", DESCRIPTION);
 	}
 
 	/** Rend ce cursus s'il peut être supprimé. */

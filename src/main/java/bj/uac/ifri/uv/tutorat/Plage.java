@@ -94,6 +94,12 @@ public class Plage {
 				"Vous êtes déjà disponible le " + existante.description() + ". Changez les heures ou le jour.");
 	}
 
+	/** Une plage d'aujourd'hui dont l'heure est passée n'offrirait aucun créneau. */
+	public void exigerCreneauAVenir(Instant maintenant) {
+		exiger(creneaux(dateDebut, dateFin).stream().anyMatch(creneau -> creneau.debut().isAfter(maintenant)),
+				"Cette plage est déjà passée.", "Choisissez une heure ou une date à venir.");
+	}
+
 	/** Le créneau qui commence à cet instant doit exister et ne pas avoir commencé. */
 	public void exigerAVenir(Instant debut, Instant maintenant) {
 		exiger(aVenir(debut, maintenant), "Ce créneau a commencé ou n’existe pas.", "Choisissez un créneau à venir.");

@@ -5,7 +5,9 @@ import static bj.uac.ifri.uv.Jeu.MERCREDI_8H;
 import static bj.uac.ifri.uv.Jeu.MERCREDI_9H;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
@@ -129,7 +131,7 @@ class ReservationIT extends TestIntegration {
 	@DisplayName("CT-57 : la page d’annulation annonce le coût, et l’annulation tardive retire 12 points")
 	void annulationTardive() throws Exception {
 		long seance = jeu.reservation(jeu.awa, MERCREDI_8H);
-		lire(jeu.awa, "/reservations/" + seance + "/annulation").andExpect(content().string(containsString("L’annulation est gratuite.")));
+		lire(jeu.awa, "/reservations/" + seance + "/annulation").andExpect(content().string(containsString("L’annulation est gratuite jusqu’au 13 janvier à 6 h 00.")));
 		horloge.regler("2027-01-13T06:01");
 		lire(jeu.awa, "/reservations/" + seance + "/annulation")
 				.andExpect(content().string(containsString("La séance commence dans moins de 2 heures. Votre score passera de 50 à 38.")));
@@ -176,9 +178,141 @@ class ReservationIT extends TestIntegration {
 	void agenda() throws Exception {
 		jeu.reservation(jeu.didier, MERCREDI_8H);
 		lire(jeu.awa, "/cours/" + jeu.statistiques + "/creneaux").andExpect(content().string(containsString("Semaine du 11 janvier au 15 janvier")))
-				.andExpect(content().string(containsString("Mercredi 13 janvier à 8 h 00, déjà réservé")));
+				.andExpect(content().string(containsString("Mercredi 13 janvier à 8 h 00 pris")));
 		horloge.regler("2027-01-13T10:00");
 		assertThat(agenda.semaine(jeu.koffi, null).lundi()).isEqualTo(LocalDate.of(2027, 1, 18));
 		assertThat(agenda.semaine(jeu.koffi, LocalDate.of(2026, 1, 1)).lundi()).as("jamais une semaine passée").isEqualTo(LocalDate.of(2027, 1, 11));
+	}
+
+	@Test
+	@DisplayName("EF-20 : une séance réservée dans plus de deux semaines est visible, avec le score, et peut être annulée")
+	void seanceLointaine() throws Exception {
+		jeu.reservation(jeu.awa, instant("2027-03-24T08:00"));
+		lire(jeu.koffi, "/seances").andExpect(status().isOk()).andExpect(content().string(containsString("Mercredi 24 mars")))
+				.andExpect(content().string(containsString("Awa Kora, Statistiques 2"))).andExpect(content().string(containsString("Score 50 sur 50")));
+		annulerCreneau(jeu.koffi, instant("2027-03-24T08:00")).andExpect(status().is3xxRedirection());
+		assertThat(courrier.de("awa")).hasSize(1);
+	}
+
+	@Test
+	@DisplayName("EF-19 : un créneau libre dans plus de deux semaines s’atteint avec « Créneaux suivants »")
+	void creneauLibreLointain() throws Exception {
+		String lointain = "value=\"" + instant("2027-02-03T08:00") + "\"";
+		lire(jeu.koffi, "/seances").andExpect(content().string(not(containsString(lointain))))
+				.andExpect(content().string(containsString("href=\"/seances?depuis=2027-01-25\"")));
+		lire(jeu.koffi, "/seances?depuis=2027-01-25").andExpect(status().isOk()).andExpect(content().string(containsString(lointain)))
+				.andExpect(content().string(containsString("href=\"/seances?depuis=2027-01-11\"")));
+		lire(jeu.koffi, "/seances?depuis=2020-01-01").andExpect(status().isOk()).andExpect(content().string(containsString("Mercredi 13 janvier")));
+		lire(jeu.koffi, "/seances?depuis=9999-12-31").andExpect(status().isOk());
+	}
+
+	@Test
+	@DisplayName("RG-40 : Awa ne réserve pas deux séances qui se passent en même temps")
+	void seancesEnMemeTemps() throws Exception {
+		jeu.suivre(jeu.awa, jeu.python);
+		long plageRachelle = jeu.plage(jeu.rachelle, "2027-01-13", "2027-01-13", "07:30", "10:30", 60);
+		reserver(jeu.awa, MERCREDI_8H).andExpect(status().is3xxRedirection());
+		String[] pendant = { "cours", "" + jeu.python, "plage", "" + plageRachelle, "debut", "2027-01-13T06:30:00Z" };
+		assertThat(envoyer(jeu.awa, "/reservations", pendant).andReturn().getFlashMap().values()).contains("Vous avez déjà une séance à cette heure.");
+		assertThat(actives()).isEqualTo(1);
+		envoyer(jeu.awa, "/reservations", "cours", "" + jeu.python, "plage", "" + plageRachelle, "debut", "2027-01-13T07:30:00Z");
+		assertThat(actives()).as("8 h 30 commence quand 8 h 00 finit").isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("RG-40 : une séance annulée, par l’étudiant ou par l’enseignant, libère son heure")
+	void heureLiberee() throws Exception {
+		jeu.suivre(jeu.awa, jeu.python);
+		long plageRachelle = jeu.plage(jeu.rachelle, "2027-01-13", "2027-01-20", "08:00", "10:00", 60);
+		annuler(jeu.awa, jeu.reservation(jeu.awa, MERCREDI_8H)).andExpect(status().is3xxRedirection());
+		envoyer(jeu.awa, "/reservations", "cours", "" + jeu.python, "plage", "" + plageRachelle, "debut", MERCREDI_8H.toString());
+		assertThat(actives()).isEqualTo(1);
+		envoyer(jeu.rachelle, "/creneaux/annulation", "plage", "" + plageRachelle, "debut", MERCREDI_8H.toString()).andExpect(status().is3xxRedirection());
+		reserver(jeu.awa, MERCREDI_8H);
+		assertThat(actives()).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("EF-18 : si l’annulation devient payante entre la page et le clic, le nouveau coût est annoncé avant")
+	void coutQuiChange() throws Exception {
+		long seance = jeu.reservation(jeu.awa, MERCREDI_8H);
+		horloge.regler("2027-01-13T05:59");
+		lire(jeu.awa, "/reservations/" + seance + "/annulation").andExpect(content().string(containsString("gratuite jusqu’au 13 janvier à 6 h 00")))
+				.andExpect(content().string(containsString("name=\"cout\" value=\"0\"")));
+		horloge.regler("2027-01-13T06:01");
+		String page = "/reservations/" + seance + "/annulation";
+		suivre(jeu.awa, envoyer(jeu.awa, page, "cout", "0")).andExpect(content().string(containsString("L’annulation n’est plus gratuite.")))
+				.andExpect(content().string(containsString("Annuler et perdre 12 points")));
+		assertThat(actives()).isEqualTo(1);
+		envoyer(jeu.awa, page, "cout", "12").andExpect(redirectedUrl("/seances"));
+		assertThat(actives()).isZero();
+	}
+
+	@Test
+	@DisplayName("EF-16 : une plage dont tous les créneaux sont passés est refusée")
+	void plageDejaPassee() throws Exception {
+		publier("true", "MONDAY", "07:00", "08:30", "2027-01-11").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Cette plage est déjà passée.")));
+		publier("false", "MONDAY", "07:00", "09:00", "2027-01-11").andExpect(status().isConflict());
+		assertThat(compter("plage", "true")).isEqualTo(1);
+		publier("true", "MONDAY", "08:00", "10:00", "2027-01-11").andExpect(status().is3xxRedirection());
+	}
+
+	@Test
+	@DisplayName("CT-86 : le nom d’un créneau pris contient le texte affiché, et la semaine va jusqu’au dernier jour montré")
+	void nomDuCreneau() throws Exception {
+		jeu.reservation(jeu.didier, MERCREDI_8H);
+		jeu.plage(jeu.koffi, "2027-05-01", "2027-05-01", "08:00", "09:00", 30); // un samedi
+		lire(jeu.awa, "/cours/" + jeu.statistiques + "/creneaux").andExpect(content().string(containsString("aria-label=\"Mercredi 13 janvier à 8 h 00 pris\"")))
+				.andExpect(content().string(containsString("Semaine du 11 janvier au 15 janvier 2027")));
+		lire(jeu.awa, "/cours/" + jeu.statistiques + "/creneaux?semaine=2027-04-26")
+				.andExpect(content().string(containsString("Semaine du 26 avril au 1er mai 2027"))).andExpect(content().string(containsString(">Samedi 1er<")));
+	}
+
+	@Test
+	@DisplayName("ENF-08 : une date impossible donne une page claire, pas une erreur du serveur")
+	void dateImpossible() throws Exception {
+		String jamais = Instant.MAX.toString();
+		envoyer(jeu.awa, "/reservations", "cours", "" + jeu.statistiques, "plage", "" + jeu.mercredi, "debut", jamais).andExpect(status().is4xxClientError());
+		envoyer(jeu.koffi, "/creneaux/annulation", "plage", "" + jeu.mercredi, "debut", jamais).andExpect(status().is4xxClientError());
+	}
+
+	@Test
+	@DisplayName("RG-40 : une séance réservée plus tard ne bloque pas celle qui finit quand elle commence")
+	void seanceJusteAvant() throws Exception {
+		jeu.suivre(jeu.awa, jeu.python);
+		long plageRachelle = jeu.plage(jeu.rachelle, "2027-01-13", "2027-01-13", "07:00", "10:00", 60);
+		reserver(jeu.awa, MERCREDI_8H).andExpect(status().is3xxRedirection());
+		String[] champs = { "cours", "" + jeu.python, "plage", "" + plageRachelle, "debut", "2027-01-13T06:00:00Z" };
+		assertThat(envoyer(jeu.awa, "/reservations", champs).andReturn().getFlashMap().values()).doesNotContain("Vous avez déjà une séance à cette heure.");
+		assertThat(actives()).as("7 h à 8 h, puis 8 h à 8 h 30").isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("EF-16 : une plage ponctuelle à plus d’un an est refusée, celle du dernier jour est visible par l’enseignant")
+	void plagePonctuelleLointaine() throws Exception {
+		publier("true", "MONDAY", "08:00", "09:00", "2028-01-12").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Cette date est trop lointaine.")));
+		assertThat(compter("plage", "date_debut > '2028-01-01'")).isZero();
+		publier("true", "MONDAY", "08:00", "09:00", "2028-01-11").andExpect(status().is3xxRedirection());
+		lire(jeu.koffi, "/seances?depuis=2028-01-11").andExpect(content().string(containsString("value=\"" + instant("2028-01-11T08:00") + "\"")));
+	}
+
+	@Test
+	@DisplayName("EF-19 : au bout d’un an, « Créneaux suivants » disparaît au lieu de revenir à la même page")
+	void derniereQuinzaine() throws Exception {
+		lire(jeu.koffi, "/seances?depuis=2028-01-04").andExpect(content().string(containsString("href=\"/seances?depuis=2028-01-11\"")));
+		lire(jeu.koffi, "/seances?depuis=2028-01-11").andExpect(status().isOk()).andExpect(content().string(not(containsString("Créneaux suivants"))))
+				.andExpect(content().string(containsString("Créneaux précédents")));
+	}
+
+	@Test
+	@DisplayName("EF-19 : annuler un créneau lointain ramène à la page où il se trouvait")
+	void retourApresAnnulation() throws Exception {
+		lire(jeu.koffi, "/seances?depuis=2027-01-25").andExpect(content().string(containsString("name=\"depuis\" value=\"2027-01-25\"")));
+		envoyer(jeu.koffi, "/creneaux/annulation", "plage", "" + jeu.mercredi, "debut", instant("2027-02-03T08:00").toString(), "depuis", "2027-01-25")
+				.andExpect(redirectedUrl("/seances?depuis=2027-01-25"));
+		annulerCreneau(jeu.koffi, MERCREDI_8H).andExpect(redirectedUrl("/seances"));
+		lire(jeu.koffi, "/seances").andExpect(content().string(not(containsString("name=\"depuis\""))));
 	}
 }

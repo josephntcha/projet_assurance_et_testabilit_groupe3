@@ -33,6 +33,13 @@ async function email(request, destinataire, sujet) {
 /** Le chemin du premier lien de l'email. L'adresse du serveur est retirée : le test garde la sienne. */
 const lien = (texte) => { const u = new URL(texte.match(/https?:\/\/\S+/)[0]); return u.pathname + u.search; };
 
+/** Ouvre le lien de confirmation, puis saisit le mot de passe choisi à l'inscription. */
+async function activer(page, request, adresse, motDePasse = 'une phrase assez longue') {
+  await page.goto(lien(await email(request, adresse, 'Confirmez votre compte')));
+  await page.getByLabel('Mot de passe', { exact: true }).fill(motDePasse);
+  await page.getByRole('button', { name: 'Activer mon compte' }).click();
+}
+
 /** Crée un étudiant par les écrans, confirme son email, et le laisse connecté. */
 async function nouvelEtudiant(page, request, prenom = 'Zoé', motDePasse = 'une phrase assez longue') {
   const adresse = `${unique('zoe')}@exemple.bj`;
@@ -43,7 +50,7 @@ async function nouvelEtudiant(page, request, prenom = 'Zoé', motDePasse = 'une 
   await page.getByLabel('Mot de passe', { exact: true }).fill(motDePasse);
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page.getByRole('status')).toContainText('Ouvrez votre boîte email');
-  await page.goto(lien(await email(request, adresse, 'Confirmez votre compte')));
+  await activer(page, request, adresse, motDePasse);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${prenom}`);
   return adresse;
 }
@@ -58,4 +65,4 @@ async function ouvrirCours(page, titre) {
 /** Un PDF minuscule mais valable. */
 const pdf = (nom) => ({ name: nom, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') });
 
-module.exports = { test, expect, MOT_DE_PASSE, unique, connecter, quitter, email, lien, nouvelEtudiant, ouvrirCours, pdf };
+module.exports = { test, expect, MOT_DE_PASSE, unique, connecter, quitter, email, lien, activer, nouvelEtudiant, ouvrirCours, pdf };

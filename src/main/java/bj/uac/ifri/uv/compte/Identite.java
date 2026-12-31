@@ -1,14 +1,18 @@
 package bj.uac.ifri.uv.compte;
 
+import static bj.uac.ifri.uv.commun.RegleNonRespectee.limite;
+
 import bj.uac.ifri.uv.commun.RegleNonRespectee;
 
 /** Ce qu'une personne saisit pour créer son compte. */
 public record Identite(String prenom, String nom, String email) {
 
+	private static final int NOM = 100;
+
 	public Identite {
-		prenom = prenom.strip();
-		nom = nom.strip();
-		email = email.strip();
+		prenom = limite(prenom, NOM);
+		nom = limite(nom, NOM);
+		email = limite(email, RegleNonRespectee.TITRE);
 		if (prenom.isEmpty() || nom.isEmpty()) {
 			throw new RegleNonRespectee("Il manque votre prénom ou votre nom.", "Remplissez les deux champs.");
 		}

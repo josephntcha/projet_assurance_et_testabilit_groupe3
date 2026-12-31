@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import bj.uac.ifri.uv.commun.Introuvable;
+import bj.uac.ifri.uv.commun.RegleNonRespectee;
 
 public interface CoursRepository extends JpaRepository<Cours, Long> {
 
@@ -36,7 +37,16 @@ public interface CoursRepository extends JpaRepository<Cours, Long> {
 			AND locate(lower(:texte), lower(c.titre)) > 0 ORDER BY c.titre, c.id""")
 	List<Cours> rechercher(String texte);
 
-	@Query("SELECT c FROM Cours c WHERE c.publieLe IS NOT NULL AND lower(c.titre) = lower(:titre) ORDER BY c.id LIMIT 1")
+	/**
+	 * RG-42 : à vérifier avant de publier, ou de renommer un cours publié. Si deux enseignants le font au même instant, la base
+	 * refuse le second.
+	 */
+	default void exigerTitreLibre(String titre, long coursId) {
+		RegleNonRespectee.exiger(publieParTitre(titre).filter(autre -> autre.id() != coursId).isEmpty(), "Un cours publié porte déjà ce titre.",
+				"Choisissez un titre différent, par exemple avec le niveau.");
+	}
+
+	@Query("SELECT c FROM Cours c WHERE c.publieLe IS NOT NULL AND lower(c.titre) = lower(:titre)")
 	Optional<Cours> publieParTitre(String titre);
 
 	/** Les cours publiés d'un domaine, chacun une seule fois même s'il est dans plusieurs cursus. */

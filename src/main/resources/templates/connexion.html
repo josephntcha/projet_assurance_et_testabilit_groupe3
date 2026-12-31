@@ -6,6 +6,7 @@
 <div class="pile etroit">
 <h1>Se connecter</h1>
 <div th:if="${param.erreur}"><th:block th:replace="~{morceaux :: avis('erreur', 'Email ou mot de passe incorrect.', 'Vérifiez les deux champs, ou choisissez « Mot de passe oublié ».')}"></th:block></div>
+<div th:if="${param.indisponible}"><th:block th:replace="~{morceaux :: avis('erreur', 'Le service ne répond pas pour le moment.', 'Votre compte n’est pas en cause. Réessayez dans une minute.')}"></th:block></div>
 <div th:if="${param.nonConfirme}"><th:block th:replace="~{morceaux :: avis('erreur', 'Votre email n’est pas encore confirmé.', 'Ouvrez le lien reçu par email. S’il a expiré, inscrivez-vous de nouveau avec le même email pour en recevoir un autre.')}"></th:block></div>
 <div th:if="${param.lienPerime}"><th:block th:replace="~{morceaux :: avis('erreur', 'Ce lien ne fonctionne plus.', 'Il a plus de 24 heures, ou il a déjà servi. Connectez-vous, ou inscrivez-vous de nouveau avec le même email pour en recevoir un autre.')}"></th:block></div>
 <form class="panneau pile" style="gap: 20px" th:action="@{/connexion}" method="post">

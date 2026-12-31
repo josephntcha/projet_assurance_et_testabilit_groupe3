@@ -41,7 +41,7 @@ Le module `commun` (sécurité, dates, erreurs, jetons) sert à tous. Le catalog
 ### AD-2 — L’étudiant est verrouillé pendant qu’il agit
 
 - **Binds:** E03, E05
-- **Prevents:** deux séances du même cours, ou deux tentatives, créées par un double envoi.
+- **Prevents:** deux séances du même cours créées par un double envoi. Plusieurs départs d’examen envoyés ensemble comptent, eux, comme des départs successifs.
 - **Rule:** réserver, commencer et rendre un examen verrouillent d’abord la ligne de l’étudiant.
 
 ### AD-3 — Ce qui se calcule ne se stocke pas

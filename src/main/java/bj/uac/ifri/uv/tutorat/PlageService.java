@@ -23,6 +23,7 @@ public class PlageService {
 	/** La ligne de l'enseignant est verrouillée : deux plages envoyées ensemble ne peuvent pas se chevaucher. */
 	public void publier(long enseignantId, Horaire horaire) {
 		Plage nouvelle = new Plage(droit.exiger(enseignantId), horaire);
+		nouvelle.exigerCreneauAVenir(horloge.instant());
 		plages.actuelles(enseignantId, horloge.instant()).forEach(nouvelle::exigerSansChevauchement);
 		plages.save(nouvelle);
 	}

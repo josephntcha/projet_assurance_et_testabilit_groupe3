@@ -42,6 +42,9 @@ public record Horaire(LocalDate dateDebut, LocalDate dateFin, LocalTime heureDeb
 		if (date.isBefore(aujourdhui)) {
 			throw new RegleNonRespectee("Cette date est passée.", "Choisissez aujourd’hui ou un jour à venir.");
 		}
+		if (date.isAfter(aujourdhui.plusYears(1))) {
+			throw new RegleNonRespectee("Cette date est trop lointaine.", "Choisissez un jour dans l’année qui vient.");
+		}
 		return new Horaire(date, date, de, a, duree);
 	}
 

@@ -42,6 +42,15 @@ public class StockageDisque implements StockageFichiers {
 		return new FileSystemResource(cible);
 	}
 
+	@Override
+	public void supprimer(String chemin) {
+		try {
+			Files.deleteIfExists(cible(chemin));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
 	private Path cible(String chemin) {
 		Path cible = dossier.resolve(chemin).normalize();
 		if (!cible.startsWith(dossier)) {

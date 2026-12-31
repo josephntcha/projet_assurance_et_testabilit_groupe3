@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import bj.uac.ifri.uv.catalogue.CoursService;
 import bj.uac.ifri.uv.commun.Erreurs;
+import bj.uac.ifri.uv.commun.Introuvable;
 import bj.uac.ifri.uv.commun.RegleNonRespectee;
 import bj.uac.ifri.uv.compte.CompteConnecte;
 import jakarta.servlet.http.HttpServletResponse;
@@ -71,7 +72,9 @@ public class QuestionController {
 			@RequestParam(defaultValue = "false") boolean retirer, @ModelAttribute("saisie") Saisie saisie,
 			@AuthenticationPrincipal CompteConnecte personne, Model page, HttpServletResponse reponse, RedirectAttributes suite) {
 		try {
-			if (retirer) {
+			if (retirer && saisie.question() == null) {
+				throw new Introuvable("Question");
+			} else if (retirer) {
 				questions.retirer(id, personne.id(), saisie.question());
 			} else if (saisie.question() == null) {
 				questions.ajouter(id, personne.id(), saisie.redaction(orientation));

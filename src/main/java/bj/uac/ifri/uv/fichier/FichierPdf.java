@@ -35,8 +35,9 @@ public record FichierPdf(String nom, byte[] contenu) {
 		return envois == null ? List.of() : envois.stream().filter(envoi -> !envoi.isEmpty()).map(FichierPdf::de).toList();
 	}
 
-	/** Le nom sans son extension, pour l'afficher comme titre. */
+	/** Le nom sans son extension, pour l'afficher comme titre. Un nom très long est coupé. */
 	public String titre() {
-		return nom.replaceAll("(?i)\\.pdf$", "");
+		String titre = nom.replaceAll("(?i)\\.pdf$", "");
+		return titre.substring(0, Math.min(titre.length(), RegleNonRespectee.TITRE));
 	}
 }

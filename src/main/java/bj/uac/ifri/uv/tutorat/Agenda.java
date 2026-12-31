@@ -10,8 +10,8 @@ import bj.uac.ifri.uv.commun.Dates;
 
 /**
  * Les créneaux à venir d'un enseignant. Ne lit pas la base : il reçoit les plages et les créneaux déjà annulés ou réservés.
- * Coût en O(p × j + r + a) : p plages de j dates, r réservations et a créneaux annulés, car chaque créneau se compare
- * à un ensemble en temps constant.
+ * Coût en O(p × s + c log c + r + a) : p plages de s semaines, c créneaux rendus et triés par heure, r réservations et
+ * a créneaux annulés, car chaque créneau se compare à un ensemble en temps constant.
  */
 public record Agenda(List<Plage> plages, Set<Creneau.Cle> annules, Set<Creneau.Cle> reserves, Instant maintenant) {
 
@@ -36,9 +36,9 @@ public record Agenda(List<Plage> plages, Set<Creneau.Cle> annules, Set<Creneau.C
 				.sorted(Comparator.comparing(Place::debut)).toList();
 	}
 
-	/** Les créneaux libres d'aujourd'hui et des jours suivants. */
-	public List<Place> libres(int jours) {
-		return places(aujourdhui(), aujourdhui().plusDays(jours - 1L)).stream().filter(place -> !place.prise()).toList();
+	/** Les créneaux libres entre deux dates incluses. */
+	public List<Place> libres(LocalDate depuis, LocalDate jusque) {
+		return places(depuis, jusque).stream().filter(place -> !place.prise()).toList();
 	}
 
 	private LocalDate aujourdhui() {

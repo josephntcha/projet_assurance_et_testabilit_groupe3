@@ -12,7 +12,6 @@ import bj.uac.ifri.uv.commun.ServiceMetier;
 @ServiceMetier
 public class SeancesEnseignant {
 
-	private static final int JOURS_AFFICHES = 14;
 	private final ReservationRepository reservations;
 	private final AgendaService agenda;
 	private final LignesSeances lignes;
@@ -25,11 +24,11 @@ public class SeancesEnseignant {
 		this.horloge = horloge;
 	}
 
-	/** Aujourd'hui et les deux semaines suivantes, créneaux libres compris. */
-	public Map<LocalDate, List<LigneSeance>> aVenir(long enseignantId) {
-		List<LigneSeance> reservees = lignes.de(reservations.prochaines(enseignantId, horloge.instant(), JOURS_AFFICHES));
+	/** Toutes les séances réservées à partir de « depuis », et les créneaux libres jusqu'à « jusque ». */
+	public Map<LocalDate, List<LigneSeance>> aVenir(long enseignantId, LocalDate depuis, LocalDate jusque) {
+		List<LigneSeance> reservees = lignes.de(reservations.prochaines(enseignantId, depuis));
 		return LigneSeance.parJour(Stream.concat(reservees.stream(),
-				agenda.libres(enseignantId, JOURS_AFFICHES).stream().map(LigneSeance::libre)));
+				agenda.libres(enseignantId, depuis, jusque).stream().map(LigneSeance::libre)));
 	}
 
 	/** Les cent dernières séances des jours passés : l'absence peut encore y être notée ou annulée. */

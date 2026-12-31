@@ -38,7 +38,8 @@ public record Semaine(LocalDate lundi, List<Jour> jours, boolean aPrecedente) {
 		return lundi.plusDays(JOURS);
 	}
 
-	public LocalDate vendredi() {
-		return lundi.plusDays(JOURS_OUVRES - 1L);
+	/** Le dernier jour affiché : le vendredi, ou le samedi ou le dimanche s'ils ont un créneau. */
+	public LocalDate dernierJour() {
+		return jours.getLast().date();
 	}
 }

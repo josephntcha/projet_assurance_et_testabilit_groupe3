@@ -9,15 +9,15 @@ import bj.uac.ifri.uv.fichier.FichierPdf;
 @ServiceMetier
 public class InscriptionEnseignant {
 
-	private final CompteService comptes;
+	private final OuvertureEnseignant comptes;
 	private final DepotDiplomes depot;
 
-	public InscriptionEnseignant(CompteService comptes, DepotDiplomes depot) {
+	public InscriptionEnseignant(OuvertureEnseignant comptes, DepotDiplomes depot) {
 		this.comptes = comptes;
 		this.depot = depot;
 	}
 
 	public void inscrire(Identite identite, String motDePasse, List<FichierPdf> diplomes) {
-		depot.deposer(comptes.enseignant(identite, motDePasse), diplomes);
+		depot.deposer(comptes.ouvrir(identite, motDePasse), diplomes);
 	}
 }

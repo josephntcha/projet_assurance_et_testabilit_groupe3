@@ -1,10 +1,17 @@
 package bj.uac.ifri.uv.catalogue;
 
+import static bj.uac.ifri.uv.commun.RegleNonRespectee.TEXTE;
+import static bj.uac.ifri.uv.commun.RegleNonRespectee.TITRE;
+import static bj.uac.ifri.uv.commun.RegleNonRespectee.limite;
 import static bj.uac.ifri.uv.commun.RegleNonRespectee.obligatoire;
 
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -34,6 +41,7 @@ import jakarta.persistence.OrderBy;
 @Entity
 public class Cours {
 
+	private static final int ADRESSE = 2000;
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -67,11 +75,11 @@ public class Cours {
 	/** Un brouillon peut rester sans description, un cours publié jamais (EF-05). */
 	public final void decrire(String nouveauTitre, String nouvelleDescription) {
 		titre = obligatoire(nouveauTitre, "un titre");
-		description = estPublie() ? obligatoire(nouvelleDescription, "une description") : nouvelleDescription.strip();
+		description = estPublie() ? obligatoire(nouvelleDescription, "une description", TEXTE) : limite(nouvelleDescription, TEXTE);
 	}
 
 	public void publier(Instant instant) {
-		obligatoire(description, "une description");
+		obligatoire(description, "une description", TEXTE);
 		if (publieLe == null) {
 			publieLe = instant;
 		}
@@ -93,15 +101,43 @@ public class Cours {
 		return this;
 	}
 
+	/** RG-06. Deux cours qui se demandent l'un l'autre, même par un détour, n'auraient pas de premier cours. */
 	public void exiger(Cours requis) {
-		if (requis != this && !prerequis.contains(requis)) {
+		refuserSoiMeme(requis == this);
+		requis.quiDemande(this).ifPresent(dernier -> {
+			String detour = dernier == requis ? "." : ", en passant par " + dernier.titre + ".";
+			throw new RegleNonRespectee(requis.titre + " demande déjà ce cours" + detour, "Retirez d’abord ce cours des prérequis de " + dernier.titre + ".");
+		});
+		if (!prerequis.contains(requis)) {
 			prerequis.add(requis);
 		}
 	}
 
+	private static void refuserSoiMeme(boolean soiMeme) {
+		RegleNonRespectee.exiger(!soiMeme, "Un cours ne peut pas être son propre prérequis.", "Choisissez un autre cours.");
+	}
+
+	/** Ce cours, ou l'un de ses prérequis de proche en proche, qui demande directement le cours cherché. Chacun n'est visité qu'une fois. */
+	private Optional<Cours> quiDemande(Cours cherche) {
+		Set<Cours> vus = new HashSet<>();
+		Deque<Cours> aVisiter = new ArrayDeque<>(List.of(this));
+		while (!aVisiter.isEmpty()) {
+			Cours suivant = aVisiter.pop();
+			if (suivant.prerequis.contains(cherche)) {
+				return Optional.of(suivant);
+			}
+			if (vus.add(suivant)) {
+				aVisiter.addAll(suivant.prerequis());
+			}
+		}
+		return Optional.empty();
+	}
+
 	/** RG-06 : un cours absent de la plateforme n'est qu'un titre. */
 	public void exigerExterne(String titreExterne) {
-		prerequisExternes.add(obligatoire(titreExterne, "le titre du prérequis"));
+		String propre = obligatoire(titreExterne, "le titre du prérequis");
+		refuserSoiMeme(propre.equalsIgnoreCase(titre));
+		prerequisExternes.add(propre);
 	}
 
 	public void retirerPrerequis(String titreRequis) {
@@ -111,11 +147,11 @@ public class Cours {
 
 	/** Un PDF n'a pas d'adresse : il est rangé sous son numéro (RG-05). */
 	public Ressource ajouterPdf(String titrePdf) {
-		return ajouter(titrePdf.strip(), null);
+		return ajouter(limite(titrePdf, TITRE), null);
 	}
 
 	public Ressource ajouterLien(String titreLien, String url) {
-		RegleNonRespectee.exiger(Ressource.sOuvre(url.strip()), "Cette adresse n’est pas acceptée.", "Collez un lien complet qui commence par https://");
+		RegleNonRespectee.exiger(url.length() <= ADRESSE && Ressource.sOuvre(url.strip()), "Cette adresse n’est pas acceptée.", "Collez un lien complet qui commence par https://");
 		return ajouter(obligatoire(titreLien, "un titre pour ce lien"), url.strip());
 	}
 

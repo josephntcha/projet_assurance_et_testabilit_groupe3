@@ -254,4 +254,207 @@ class CatalogueIT extends TestIntegration {
 		web.perform(get("/").param("q", "%")).andExpect(content().string(containsString("Aucun cours trouvé")));
 		web.perform(get("/").param("q", "STATIS")).andExpect(content().string(containsString("2 cours trouvés")));
 	}
+
+	@Test
+	@DisplayName("EF-05 : « Enregistrer » et « Publier » gardent aussi le prérequis, le lien et le PDF déjà remplis")
+	void toutEnregistrer() throws Exception {
+		modifier("ENREGISTRER", "prerequis", "Algèbre", "titreLien", "Site", "url", "https://exemple.bj/page").andExpect(status().is3xxRedirection());
+		assertThat(base.queryForList("SELECT titre FROM ressource", String.class)).containsExactly("Site");
+		assertThat(compter("prerequis_externe", "titre = 'Algèbre'")).isEqualTo(1);
+		web.perform(multipart("/enseignant/cours/" + jeu.statistiques).file(new MockMultipartFile("fichier", "td.pdf", "application/pdf", PdfSimple.page("a", "b")))
+				.param("action", "PUBLIER").param("titre", "Statistiques 2").param("description", "x").with(user(personne(jeu.koffi))).with(csrf()))
+				.andExpect(status().is3xxRedirection());
+		assertThat(compter("ressource", "titre = 'td' AND url IS NULL")).isEqualTo(1);
+		modifier("RETIRER_PREREQUIS:Algèbre", "titreLien", "Autre site", "url", "https://exemple.bj/autre").andExpect(status().is3xxRedirection());
+		assertThat(compter("prerequis_externe", "titre = 'Algèbre'")).isZero();
+		assertThat(compter("ressource", "titre = 'Autre site'")).as("« Retirer » garde aussi le lien rempli").isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("ENF-08 : un lien refusé reste dans le formulaire, avec son titre")
+	void saisieGardee() throws Exception {
+		modifier("AJOUTER_LIEN", "titreLien", "Mon site", "url", "http://exemple.bj/a").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("value=\"Mon site\""))).andExpect(content().string(containsString("value=\"http://exemple.bj/a\"")));
+	}
+
+	@Test
+	@DisplayName("RG-06 : un cours ne se demande pas lui-même, ni par un détour")
+	void prerequisEnRond() throws Exception {
+		modifier("AJOUTER_PREREQUIS", "prerequis", "Statistiques 2").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Un cours ne peut pas être son propre prérequis.")));
+		jeu.prerequis(jeu.python, jeu.statistiques);
+		jeu.prerequis(jeu.statistiques1, jeu.python);
+		modifier("AJOUTER_PREREQUIS", "prerequis", "Statistiques 1").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Statistiques 1 demande déjà ce cours, en passant par Python.")))
+				.andExpect(content().string(containsString("Retirez d’abord ce cours des prérequis de Python.")));
+		modifier("AJOUTER_PREREQUIS", "prerequis", "Python").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Python demande déjà ce cours.")))
+				.andExpect(content().string(containsString("Retirez d’abord ce cours des prérequis de Python.")));
+		assertThat(compter("prerequis_cours", "cours_id = ?", jeu.statistiques)).isZero();
+	}
+
+	@Test
+	@DisplayName("ENF-08 : un texte démesuré ou une action inconnue donne une page claire, pas une erreur du serveur")
+	void requetesFabriquees() throws Exception {
+		administrer("action", "CREER_DOMAINE", "nom", demesure()).andExpect(status().isConflict()).andExpect(content().string(containsString("Ce texte est trop long.")));
+		administrer("action", "CREER_DOMAINE", "nom", "a\0b").andExpect(status().is3xxRedirection());
+		modifier("AJOUTER_PREREQUIS", "prerequis", demesure()).andExpect(status().isConflict());
+		modifier("ENREGISTRER", "titre", "x").andExpect(status().is3xxRedirection());
+		for (String action : new String[] { "NIMPORTE", "RETIRER_RESSOURCE:abc", "RETIRER_RESSOURCE" }) {
+			modifier(action).andExpect(status().isNotFound());
+		}
+		envoyer(jeu.koffi, "/enseignant/cours/" + jeu.statistiques + "/questions", "retirer", "true").andExpect(status().isNotFound());
+	}
+
+	/** Un brouillon de Koffi. */
+	private long brouillon(String titre) throws Exception {
+		envoyer(jeu.koffi, "/enseignant/cours", "titre", titre).andExpect(status().is3xxRedirection());
+		return jeu.numero("SELECT max(id) FROM cours");
+	}
+
+	@Test
+	@DisplayName("EF-05 : si un ajout est refusé, « Publier » ne publie pas et rien n’est enregistré à moitié")
+	void publierToutOuRien() throws Exception {
+		long cours = brouillon("Algèbre");
+		envoyer(jeu.koffi, "/enseignant/cours/" + cours, "action", "PUBLIER", "titre", "Algèbre 2", "description", "Groupes.", "prerequis",
+				"Ensembles", "titreLien", "Site", "url", "http://exemple.bj").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Cette adresse n’est pas acceptée.")))
+				.andExpect(content().string(containsString("Brouillon"))).andExpect(content().string(containsString("value=\"Algèbre 2\"")))
+				.andExpect(content().string(containsString("value=\"Ensembles\"")));
+		assertThat(compter("cours", "id = ? AND publie_le IS NOT NULL", cours)).as("cours publié").isZero();
+		assertThat(compter("cours", "id = ? AND titre = 'Algèbre'", cours)).as("ancien titre gardé").isEqualTo(1);
+		assertThat(compter("prerequis_externe", "cours_id = ?", cours)).as("prérequis ajouté").isZero();
+	}
+
+	@Test
+	@DisplayName("EF-05 : si un ajout est refusé, « Retirer » ne retire rien")
+	void retirerToutOuRien() throws Exception {
+		modifier("AJOUTER_PREREQUIS", "prerequis", "Algèbre").andExpect(status().is3xxRedirection());
+		modifier("RETIRER_PREREQUIS:Algèbre", "titreLien", "Site", "url", "http://exemple.bj").andExpect(status().isConflict());
+		assertThat(compter("prerequis_externe", "titre = 'Algèbre'")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("EF-05 : « Retirer » un prérequis encore écrit dans le champ ne le remet pas")
+	void retirerPrerequisSaisi() throws Exception {
+		modifier("AJOUTER_PREREQUIS", "prerequis", "Algèbre").andExpect(status().is3xxRedirection());
+		modifier("RETIRER_PREREQUIS:Algèbre", "prerequis", " algèbre ").andExpect(status().is3xxRedirection());
+		assertThat(compter("prerequis_externe", "true")).isZero();
+		modifier("AJOUTER_PREREQUIS", "prerequis", "Algèbre").andExpect(status().is3xxRedirection());
+		modifier("RETIRER_PREREQUIS:Algèbre", "prerequis", "Ensembles").andExpect(status().is3xxRedirection());
+		assertThat(base.queryForList("SELECT titre FROM prerequis_externe", String.class)).as("un autre prérequis est gardé").containsExactly("Ensembles");
+	}
+
+	@Test
+	@DisplayName("EF-05 : un titre de PDF sans fichier est signalé, et la saisie reste")
+	void titreDePdfSansFichier() throws Exception {
+		modifier("ENREGISTRER", "titrePdf", "Chapitre 1").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Il manque le fichier."))).andExpect(content().string(containsString("value=\"Chapitre 1\"")));
+	}
+
+	private static final String SECTION_PDF = "<details open=\"open\"><summary>Ajouter un PDF";
+	private static final String SECTION_LIEN = "<details open=\"open\"><summary>Ajouter un lien";
+
+	@Test
+	@DisplayName("ENF-08 : après un refus, la section du PDF reste ouverte et demande de choisir le fichier de nouveau")
+	void sectionPdfOuverte() throws Exception {
+		web.perform(multipart("/enseignant/cours/" + jeu.statistiques).file(new MockMultipartFile("fichier", "td.pdf", "application/pdf", PdfSimple.page("a", "b")))
+				.param("action", "ENREGISTRER").param("titre", "Statistiques 2").param("description", "x").param("titrePdf", "")
+				.param("prerequis", "Statistiques 2").with(user(personne(jeu.koffi))).with(csrf())).andExpect(status().isConflict())
+				.andExpect(content().string(containsString(SECTION_PDF)))
+				.andExpect(content().string(containsString("Choisissez de nouveau le fichier : il n’est pas enregistré.")));
+		modifier("AJOUTER_PDF").andExpect(status().isConflict()).andExpect(content().string(containsString(SECTION_PDF)));
+	}
+
+	@Test
+	@DisplayName("ENF-08 : après un refus, le prérequis, le titre du PDF et leurs sections restent remplis")
+	void champsGardes() throws Exception {
+		modifier("ENREGISTRER", "prerequis", "Ensembles", "titrePdf", "Chapitre 1", "titreLien", "", "url", "http://exemple.bj")
+				.andExpect(status().isConflict()).andExpect(content().string(containsString("value=\"Ensembles\"")))
+				.andExpect(content().string(containsString("value=\"Chapitre 1\""))).andExpect(content().string(containsString(SECTION_PDF)))
+				.andExpect(content().string(containsString(SECTION_LIEN)));
+		lire(jeu.koffi, "/enseignant/cours/" + jeu.statistiques).andExpect(content().string(not(containsString("<details open"))));
+	}
+
+	@Test
+	@DisplayName("EF-05 : un titre de lien sans adresse est refusé, et le titre reste")
+	void titreDeLienSeul() throws Exception {
+		modifier("ENREGISTRER", "titreLien", "Mon site", "url", "").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Cette adresse n’est pas acceptée."))).andExpect(content().string(containsString("value=\"Mon site\"")));
+		assertThat(compter("ressource", "true")).isZero();
+	}
+
+	@Test
+	@DisplayName("RG-06 : un brouillon ne se demande pas lui-même non plus")
+	void brouillonSurLuiMeme() throws Exception {
+		long cours = brouillon("Algèbre");
+		envoyer(jeu.koffi, "/enseignant/cours/" + cours, "action", "AJOUTER_PREREQUIS", "titre", "Algèbre", "prerequis", " ALGÈBRE ")
+				.andExpect(status().isConflict()).andExpect(content().string(containsString("Un cours ne peut pas être son propre prérequis.")));
+		assertThat(compter("prerequis_externe", "true")).isZero();
+	}
+
+	@Test
+	@DisplayName("ENF-08 : une description tient en 5 000 caractères, un retour à la ligne comptant pour un seul")
+	void limiteDescription() throws Exception {
+		String lignes = "a".repeat(2499) + "\r\n" + "b".repeat(2500);
+		String page = "/enseignant/cours/" + jeu.statistiques;
+		envoyer(jeu.koffi, page, "action", "ENREGISTRER", "titre", "Statistiques 2", "description", lignes).andExpect(status().is3xxRedirection());
+		assertThat(jeu.numero("SELECT length(description) FROM cours WHERE id = ?", jeu.statistiques)).isEqualTo(5001);
+		envoyer(jeu.koffi, page, "action", "ENREGISTRER", "titre", "Statistiques 2", "description", lignes + "c").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Écrivez 5000 caractères au maximum.")));
+	}
+
+	@Test
+	@DisplayName("ENF-08 : la description d’un cursus tient en 2 000 caractères, comme dans le formulaire")
+	void limiteCursus() throws Exception {
+		long cursus = jeu.cursus("Données", jeu.python);
+		administrer("action", "DECRIRE_CURSUS", "id", "" + cursus, "nom", "Data", "description", "a".repeat(2000)).andExpect(status().is3xxRedirection());
+		administrer("action", "DECRIRE_CURSUS", "id", "" + cursus, "nom", "Data", "description", "a".repeat(2001)).andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Ce texte est trop long.")));
+	}
+
+	@Test
+	@DisplayName("ENF-08 : un caractère invisible est retiré partout, il ne donne ni titre vide ni « existe déjà »")
+	void caracteresNuls() throws Exception {
+		envoyer(jeu.koffi, "/enseignant/cours", "titre", " \0 ").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Il manque un titre.")));
+		assertThat(compter("cours", "titre = ''")).isZero();
+		modifier("AJOUTER_PREREQUIS", "prerequis", "Statistiques\0 1").andExpect(status().is3xxRedirection());
+		assertThat(compter("prerequis_cours", "requis_id = ?", jeu.statistiques1)).isEqualTo(1);
+		modifier("AJOUTER_LIEN", "titreLien", "Site", "url", "https://exemple.bj/\0page").andExpect(status().is3xxRedirection());
+		assertThat(base.queryForList("SELECT url FROM ressource", String.class)).containsExactly("https://exemple.bj/page");
+		web.perform(get("/").param("q", "pyt\0hon")).andExpect(status().isOk()).andExpect(content().string(containsString("Python")));
+		lire(jeu.awa, "/parcours?q=pyt%00hon").andExpect(status().isOk());
+	}
+
+	private ResultActions publier(long enseignant, long cours, String titre) throws Exception {
+		return envoyer(enseignant, "/enseignant/cours/" + cours, "action", "PUBLIER", "titre", titre, "description", "Une description.");
+	}
+
+	@Test
+	@DisplayName("RG-42 : deux cours publiés n’ont pas le même titre, même en majuscules ou chez un autre enseignant")
+	void titreDejaPris() throws Exception {
+		envoyer(jeu.koffi, "/enseignant/cours", "titre", "PYTHON").andExpect(status().is3xxRedirection());
+		long brouillon = jeu.numero("SELECT max(id) FROM cours");
+		publier(jeu.koffi, brouillon, " PYTHON ").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Un cours publié porte déjà ce titre.")))
+				.andExpect(content().string(containsString("Brouillon")));
+		assertThat(compter("cours", "lower(titre) = 'python' AND publie_le IS NOT NULL")).isEqualTo(1);
+		publier(jeu.koffi, brouillon, "Python avancé").andExpect(status().is3xxRedirection());
+		envoyer(jeu.koffi, "/enseignant/cours/" + brouillon, "action", "ENREGISTRER", "titre", "pYTHON", "description", "x").andExpect(status().isConflict())
+				.andExpect(content().string(containsString("Un cours publié porte déjà ce titre.")));
+		envoyer(jeu.koffi, "/enseignant/cours/" + brouillon, "action", "ENREGISTRER", "titre", "PYTHON AVANCÉ", "description", "x")
+				.andExpect(status().is3xxRedirection());
+	}
+
+	@Test
+	@DisplayName("RG-42 : deux enseignants qui publient le même titre au même instant : un seul cours est publié")
+	void titreDejaPrisEnsemble() throws Exception {
+		long un = brouillon("Algèbre");
+		envoyer(jeu.rachelle, "/enseignant/cours", "titre", "ALGÈBRE").andExpect(status().is3xxRedirection());
+		long autre = jeu.numero("SELECT max(id) FROM cours");
+		var statuts = pendant(() -> publier(jeu.koffi, un, "Algèbre"), () -> publier(jeu.rachelle, autre, "ALGÈBRE"));
+		assertThat(statuts).containsExactly("302", "409");
+		assertThat(base.queryForList("SELECT id FROM cours WHERE lower(titre) = 'algèbre' AND publie_le IS NOT NULL", Long.class)).containsExactly(un);
+	}
 }

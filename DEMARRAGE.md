@@ -44,7 +44,7 @@ Inutile si vous voulez seulement utiliser l’application.
 
 | Outil | Version | Pour quoi faire |
 |---|---|---|
-| JDK | 21 ou plus | Lancer le code directement et passer les tests Java. Docker reste nécessaire pour la base. Maven n’est pas à installer : `./mvnw` le télécharge (`mvnw.cmd` sous Windows) |
+| JDK | 21 ou plus | Lancer le code directement et passer les tests Java. Docker reste nécessaire pour la base. Maven n’est pas à installer : `./mvnw` le télécharge. Sous Windows, tapez les commandes dans Git Bash |
 | Node.js, avec npm | 22.12 ou plus | Lancer les tests dans le navigateur et les mesures de qualité |
 | Playwright et axe | 1.66.1 et 4.14.1 | Piloter Chrome et Firefox. S’installent avec `npm ci`, puis `npx playwright install chromium firefox` |
 
@@ -116,7 +116,7 @@ La première fois, comptez plusieurs minutes, selon votre connexion : Docker té
 docker compose run --rm app demo
 ```
 
-Cherchez « Données de démonstration chargées » dans les dernières lignes affichées. Sans cette étape, l’application est vide et aucun compte n’existe.
+Cherchez « Données de démonstration chargées » dans les dernières lignes affichées. Sans cette étape, l’application est vide et aucun compte n’existe. Pour partir quand même d’une base vide, voyez [comment créer le premier administrateur](documentation/installation.md#partir-dune-base-vide).
 
 ## Étape 6 : se connecter
 
@@ -159,6 +159,7 @@ Avant une présentation, remettez la démonstration à neuf : les séances de tu
 | « no configuration file provided » | Vous n’êtes pas dans le dossier du projet. Refaites le `cd` de l’étape 3 |
 | « port is already allocated » ou « address already in use » | Un autre programme utilise le port 8080 ou 8025. Voyez ci-dessous |
 | La construction s’arrête pendant un téléchargement | Relancez la commande de l’étape 4 |
+| « is unhealthy » à la fin de l’étape 4 | Le poste est lent et l’application n’est pas encore prête. Attendez une minute, puis relancez la même commande |
 | « La base contient déjà des comptes » | La démonstration est déjà chargée : passez à l’étape 6 |
 | Autre erreur | Lisez le journal : `docker compose logs app` |
 

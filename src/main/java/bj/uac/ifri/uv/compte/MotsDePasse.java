@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import bj.uac.ifri.uv.commun.RegleNonRespectee;
 
-/** Contrôle la longueur d'un mot de passe, puis le hache avec BCrypt (ENF-01). */
+/** Contrôle un mot de passe, puis le hache avec BCrypt (ENF-01). */
 @Component
 public class MotsDePasse {
 
@@ -29,6 +29,15 @@ public class MotsDePasse {
 		if (motDePasse.getBytes(StandardCharsets.UTF_8).length > MAXIMUM_OCTETS) {
 			throw new RegleNonRespectee("Ce mot de passe est trop long.", "Choisissez une phrase de 70 caractères au maximum.");
 		}
+		if (motDePasse.isBlank() || motDePasse.chars().distinct().count() == 1) {
+			throw new RegleNonRespectee("Ce mot de passe est trop facile à deviner.", "Choisissez une phrase courte, avec plusieurs mots.");
+		}
 		return hachage.encode(motDePasse);
+	}
+
+	/** Refuse un mot de passe qui n'est pas celui du compte. */
+	public void verifier(String saisi, String hache) {
+		RegleNonRespectee.exiger(hachage.matches(saisi, hache), "Ce mot de passe n’est pas le bon.",
+				"Saisissez celui choisi à l’inscription. Vous ne le connaissez pas ? Choisissez « Mot de passe oublié ».");
 	}
 }

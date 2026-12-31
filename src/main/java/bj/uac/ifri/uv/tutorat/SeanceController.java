@@ -1,6 +1,7 @@
 package bj.uac.ifri.uv.tutorat;
 
 import java.time.Clock;
+import java.time.LocalDate;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,11 +38,12 @@ public class SeanceController {
 	}
 
 	@GetMapping("/seances")
-	String seances(@AuthenticationPrincipal CompteConnecte personne, Model page) {
+	String seances(@RequestParam(required = false) LocalDate depuis, @AuthenticationPrincipal CompteConnecte personne, Model page) {
 		if (!personne.estEtudiant()) {
-			page.addAttribute("jours", seancesEnseignant.aVenir(personne.id()));
+			Quinzaine quinzaine = Quinzaine.de(depuis, bj.uac.ifri.uv.commun.Dates.jour(horloge.instant()));
+			page.addAttribute("jours", seancesEnseignant.aVenir(personne.id(), quinzaine.depuis(), quinzaine.jusque()));
 			page.addAttribute("passees", seancesEnseignant.passees(personne.id()));
-			page.addAttribute("aujourdhui", bj.uac.ifri.uv.commun.Dates.jour(horloge.instant()));
+			page.addAttribute("quinzaine", quinzaine).addAttribute("aujourdhui", quinzaine.aujourdhui());
 			return "enseignant/seances";
 		}
 		page.addAttribute("aVenir", seancesEtudiant.aVenir(personne.id()));

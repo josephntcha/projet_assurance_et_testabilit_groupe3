@@ -1,6 +1,7 @@
 package bj.uac.ifri.uv.compte;
 
 import static bj.uac.ifri.uv.commun.RegleNonRespectee.exiger;
+import static bj.uac.ifri.uv.commun.RegleNonRespectee.limite;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,6 +26,9 @@ public class DemandeEnseignant {
 	public enum Decision {
 		ACCEPTEE, REFUSEE
 	}
+
+	/** Longueur maximale du motif, la même que dans le formulaire. */
+	private static final int MOTIF = 2000;
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -62,10 +66,12 @@ public class DemandeEnseignant {
 
 	public void refuser(String motifDuRefus, Utilisateur parAdministrateur, Instant instant) {
 		exiger(!motifDuRefus.isBlank(), "Écrivez un motif pour envoyer le refus.", "La personne le lira dans son email.");
-		decider(Decision.REFUSEE, motifDuRefus.strip(), parAdministrateur, instant);
+		decider(Decision.REFUSEE, limite(motifDuRefus, MOTIF), parAdministrateur, instant);
 	}
 
+	/** RG-41 : la page ne montre pas cette demande avant la confirmation ; une requête directe est refusée aussi. */
 	private void decider(Decision choix, String raison, Utilisateur parAdministrateur, Instant instant) {
+		exiger(enseignant.emailConfirme(), "Cette personne n’a pas encore confirmé son email.", "Sa demande paraîtra dans la liste dès qu’elle l’aura fait.");
 		decision = choix;
 		motif = raison;
 		administrateur = parAdministrateur;

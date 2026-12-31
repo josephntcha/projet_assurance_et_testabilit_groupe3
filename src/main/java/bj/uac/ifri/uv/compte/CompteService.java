@@ -25,13 +25,12 @@ public class CompteService {
 	 */
 	public Utilisateur etudiant(Identite identite, String motDePasse) {
 		String hache = motsDePasse.hacher(motDePasse);
-		Utilisateur compte = comptes.parEmail(identite.email()).filter(Utilisateur::attendConfirmation)
-				.orElseGet(() -> comptes.creer(Utilisateur.etudiant(identite, hache, horloge.instant())));
-		compte.reprendreInscription(identite, hache);
-		return compte;
+		return comptes.inscrire(Utilisateur.etudiant(identite, hache, horloge.instant()));
 	}
 
-	public long enseignant(Identite identite, String motDePasse) {
-		return comptes.creer(Utilisateur.enseignant(identite, motsDePasse.hacher(motDePasse), horloge.instant())).id();
+	/** Même règle pour un enseignant : sa demande n'est montrée qu'après la confirmation de l'email (RG-41). */
+	public Utilisateur enseignant(Identite identite, String motDePasse) {
+		String hache = motsDePasse.hacher(motDePasse);
+		return comptes.inscrire(Utilisateur.enseignant(identite, hache, horloge.instant()));
 	}
 }

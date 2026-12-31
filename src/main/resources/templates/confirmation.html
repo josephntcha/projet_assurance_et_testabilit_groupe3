@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{gabarit :: page('Activer votre compte', '', ~{::main})}">
+<head><title>Université virtuelle</title></head>
+<body>
+<main id="contenu" class="page" tabindex="-1">
+<div class="pile etroit">
+<h1>Activer votre compte</h1>
+<th:block th:replace="~{morceaux :: messages}"></th:block>
+<form class="panneau pile" style="gap: 20px" th:action="@{/confirmation}" method="post"><input type="hidden" name="jeton" th:value="${jeton}">
+<div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="current-password" aria-describedby="mdp-a" required><span id="mdp-a" class="aide">Celui choisi à l’inscription.</span>
+<label class="rang" style="font-weight: 400; min-height: 44px"><input type="checkbox" class="case" data-voir="mdp"> Afficher le mot de passe</label></div>
+<button class="btn">Activer mon compte</button>
+<a href="/mot-de-passe/oubli">Mot de passe oublié ?</a></form>
+<p>Vous ne vous êtes pas inscrit ? Quelqu’un a peut-être utilisé votre email. Fermez cette page : sans le mot de passe, le compte reste fermé.</p>
+</div>
+</main>
+</body>
+</html>

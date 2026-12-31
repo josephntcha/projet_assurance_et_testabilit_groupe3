@@ -33,7 +33,7 @@ Le mot de passe de tous les comptes est `demo-ifri-2027`.
 | `awa@exemple.bj` | Étudiante | 50 points, 2 cours validés sur 5, une séance bientôt |
 | `didier@exemple.bj` | Étudiant | 14 points, trois tentatives d’examen échouées |
 | `mariam@exemple.bj` | Étudiante | Compte neuf |
-| `boris@exemple.bj` | Étudiant | Cursus terminé, salle ouverte juste après le chargement |
+| `boris@exemple.bj` | Étudiant | Cursus terminé, salle ouverte juste après le chargement (jusqu’à 23 h) |
 | `sena@exemple.bj` | Étudiante | 2 points, réservation bloquée |
 
 ## Documentation

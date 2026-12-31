@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -29,7 +30,7 @@ public class Utilisateur {
 	private Role role;
 	private Instant emailConfirmeLe;
 	private Instant creeLe;
-	@OneToMany(mappedBy = "enseignant")
+	@OneToMany(mappedBy = "enseignant", cascade = CascadeType.REMOVE, orphanRemoval = true)
 	@OrderBy("deposeeLe, id")
 	private List<DemandeEnseignant> demandes = new ArrayList<>();
 
@@ -68,15 +69,28 @@ public class Utilisateur {
 		emailConfirmeLe = instant;
 	}
 
-	public void changerMotDePasse(String motDePasseHache) {
+	/**
+	 * Le lien reçu par email prouve aussi que l'adresse est à cette personne (RG-35). Si elle n'était pas encore confirmée,
+	 * une demande déjà déposée disparaît : rien ne prouve que cette personne l'a envoyée (RG-41).
+	 */
+	public void reinitialiser(String motDePasseHache, Instant instant) {
 		motDePasse = motDePasseHache;
+		if (emailConfirmeLe == null) {
+			confirmerEmail(instant);
+			demandes.clear();
+		}
 	}
 
-	/** S'inscrire de nouveau avant d'avoir confirmé : la dernière saisie remplace la première. */
-	public void reprendreInscription(Identite identite, String motDePasseHache) {
-		prenom = identite.prenom();
-		nom = identite.nom();
-		motDePasse = motDePasseHache;
+	/**
+	 * S'inscrire de nouveau avant d'avoir confirmé : la dernière saisie remplace la première, rôle compris. Une demande
+	 * déposée avec l'ancienne saisie disparaît : rien ne prouvait qui l'avait envoyée (RG-41).
+	 */
+	public void reprendreInscription(Utilisateur nouveau) {
+		role = nouveau.role;
+		prenom = nouveau.prenom;
+		nom = nouveau.nom;
+		motDePasse = nouveau.motDePasse;
+		demandes.clear();
 	}
 
 	/** RG-01 : ce droit se lit dans les demandes, il n'est pas recopié sur le compte. */
@@ -84,14 +98,14 @@ public class Utilisateur {
 		return demandes.stream().anyMatch(DemandeEnseignant::estAcceptee);
 	}
 
-	/** Seul l'étudiant doit confirmer son email avant de se connecter (EF-01). */
+	/** Il faut ouvrir le lien reçu par email avant de se connecter (EF-01), pour un enseignant aussi (RG-41). */
 	public boolean peutSeConnecter() {
-		return role != Role.ETUDIANT || emailConfirmeLe != null;
+		return emailConfirme();
 	}
 
-	/** Un étudiant inscrit qui n'a pas encore ouvert le lien reçu par email. */
+	/** Une inscription que l'on peut encore reprendre. Jamais celle d'un administrateur : il perdrait son rôle. */
 	public boolean attendConfirmation() {
-		return role == Role.ETUDIANT && !emailConfirme();
+		return !emailConfirme() && role != Role.ADMINISTRATEUR;
 	}
 
 	public boolean emailConfirme() {

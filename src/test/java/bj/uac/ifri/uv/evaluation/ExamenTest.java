@@ -126,4 +126,11 @@ class ExamenTest {
 		assertThat(ReponsesFormulaire.lire(Map.of("q12", "3", "q7", "x", "_csrf", "abc", "q", "1", "q99999999999999999999", "1")))
 				.isEqualTo(Map.of(12L, 3));
 	}
+
+	@Test
+	@DisplayName("EF-14 : une question a dix réponses au maximum")
+	void dixReponses() {
+		assertThat(Redaction.de("?", 1, java.util.Collections.nCopies(10, "x"), List.of(0)).propositions()).hasSize(10);
+		assertThatThrownBy(() -> Redaction.de("?", 1, java.util.Collections.nCopies(11, "x"), List.of(0))).hasMessageContaining("trop de réponses");
+	}
 }

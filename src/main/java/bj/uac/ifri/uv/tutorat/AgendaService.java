@@ -26,7 +26,7 @@ public class AgendaService {
 		return plages.agenda(enseignantId, horloge.instant()).places(depuis, jusque);
 	}
 
-	public List<Place> libres(long enseignantId, int jours) {
-		return plages.agenda(enseignantId, horloge.instant()).libres(jours);
+	public List<Place> libres(long enseignantId, LocalDate depuis, LocalDate jusque) {
+		return plages.agenda(enseignantId, horloge.instant()).libres(depuis, jusque);
 	}
 }

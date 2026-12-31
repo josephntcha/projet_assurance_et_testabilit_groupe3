@@ -12,13 +12,19 @@ services:
       UV_BASE_MDP: ${UV_BASE_MDP:-uv-demo}
       UV_ADRESSE: ${UV_ADRESSE:-http://localhost:${UV_PORT:-8080}}
       UV_SECRET_JETON: ${UV_SECRET_JETON:-}
-      UV_EMAIL_HOTE: courrier
+      UV_EMAIL_HOTE: ${UV_EMAIL_HOTE:-courrier}
+      UV_EMAIL_PORT: ${UV_EMAIL_PORT:-587}
+      # Un vrai serveur doit chiffrer la connexion ; la boîte de démonstration ne le propose pas
+      UV_EMAIL_STARTTLS: ${UV_EMAIL_HOTE:+true}
+      UV_EMAIL_UTILISATEUR: ${UV_EMAIL_UTILISATEUR:-}
+      UV_EMAIL_MDP: ${UV_EMAIL_MDP:-}
+      UV_EMAIL_EXPEDITEUR: ${UV_EMAIL_EXPEDITEUR:-ne-pas-repondre@universite-virtuelle.bj}
       UV_VIDEO: ${UV_VIDEO:-simulee}
       UV_JAAS_APP_ID: ${UV_JAAS_APP_ID:-}
       UV_JAAS_KEY_ID: ${UV_JAAS_KEY_ID:-}
       UV_JAAS_CLE: ${UV_JAAS_CLE:-}
     ports:
-      - "${UV_PORT:-8080}:8080"
+      - "127.0.0.1:${UV_PORT:-8080}:8080"
     volumes:
       - fichiers:/donnees/fichiers
     mem_limit: 512m
@@ -28,7 +34,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 40s
+      start_period: 180s # une machine lente met plus de deux minutes au premier démarrage
 
   base:
     image: postgres:17-alpine
@@ -48,8 +54,10 @@ services:
   # Boîte email de démonstration : tous les messages s'ouvrent sur http://localhost:8025
   courrier:
     image: axllent/mailpit:latest
+    environment:
+      MP_SMTP_BIND_ADDR: 0.0.0.0:587 # le même port qu'un vrai serveur : UV_EMAIL_PORT convient aux deux
     ports:
-      - "${UV_PORT_EMAIL:-8025}:8025"
+      - "127.0.0.1:${UV_PORT_EMAIL:-8025}:8025"
     restart: unless-stopped
 
   # Test de charge : npm run charge (ne démarre jamais avec les autres services)

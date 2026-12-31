@@ -8,4 +8,7 @@ public interface StockageFichiers {
 	void ranger(String chemin, FichierPdf fichier);
 
 	Resource lire(String chemin);
+
+	/** Sans effet si le fichier n'existe pas. */
+	void supprimer(String chemin);
 }

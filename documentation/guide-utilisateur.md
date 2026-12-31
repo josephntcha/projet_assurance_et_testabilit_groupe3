@@ -11,7 +11,7 @@ Les heures affichées sont celles du Bénin.
 
 **Trouver un cours.** Ouvrez le catalogue, choisissez un domaine ou tapez un mot dans « Rechercher un cours ». La fiche montre la description, les prérequis et le titre des ressources. Il faut un compte pour ouvrir les ressources et réserver.
 
-**Créer un compte étudiant.** Cliquez sur « Créer un compte », choisissez « Étudiant » et un mot de passe de 12 caractères au moins. Ouvrez ensuite le lien reçu par email : il est valable 24 heures. S’il a expiré, inscrivez-vous de nouveau avec le même email.
+**Créer un compte étudiant.** Cliquez sur « Créer un compte », choisissez « Étudiant » et un mot de passe de 12 caractères au moins. Une phrase courte convient très bien. Ouvrez ensuite le lien reçu par email, valable 24 heures, et saisissez ce mot de passe pour activer le compte. S’il a expiré, inscrivez-vous de nouveau avec le même email.
 
 **Retrouver son mot de passe.** Sur la page de connexion, ouvrez « Mot de passe oublié ». Le lien reçu sert une seule fois, pendant 30 minutes.
 
@@ -35,7 +35,7 @@ Le cours est validé à partir de 50 %. Vous avez trois tentatives, et la meille
 1. Ouvrez la fiche du cours, puis « Réserver une séance ».
 2. Choisissez un créneau et cliquez sur « Confirmer la réservation ».
 
-Vous recevez un email de confirmation, puis un rappel 1 heure et 30 minutes avant. Vous pouvez avoir une seule séance à venir par cours.
+Vous recevez un email de confirmation, puis un rappel 1 heure et 30 minutes avant. Vous pouvez avoir une seule séance à venir par cours, et jamais deux séances en même temps.
 
 ### Rejoindre une séance
 
@@ -43,7 +43,7 @@ Dans le menu « Tutorat », cliquez sur « Rejoindre ». La salle ouvre 15 minut
 
 ### Annuler, et garder son score
 
-Vous pouvez annuler jusqu’à l’heure de début, depuis le menu « Tutorat ». Le coût s’affiche avant la confirmation.
+Vous pouvez annuler jusqu’à l’heure de début, depuis le menu « Tutorat ». Le coût s’affiche avant la confirmation, avec l’heure jusqu’à laquelle l’annulation est gratuite.
 
 | Situation | Score |
 |---|---|
@@ -59,30 +59,34 @@ Sous 12 points, vous ne pouvez plus réserver. Le score revient à 50, 45 jours 
 
 ### Obtenir son compte
 
-Choisissez « Enseignant » à l’inscription et joignez vos diplômes en PDF. Un administrateur étudie la demande, et sa décision arrive par email. En cas de refus, l’email donne le motif, et vous pouvez déposer une nouvelle demande.
+Choisissez « Enseignant » à l’inscription et joignez vos diplômes en PDF, de 10 Mo au plus chacun et 40 Mo ensemble. Ouvrez ensuite le lien reçu par email et saisissez votre mot de passe : votre demande part alors chez l’administrateur. Sa décision arrive par email. En cas de refus, l’email donne le motif, et vous pouvez déposer une nouvelle demande.
+
+Si vous passez par « Mot de passe oublié » avant d’avoir confirmé votre email, votre compte est activé, mais vos diplômes sont à déposer de nouveau.
 
 ### Publier un cours
 
 1. Dans le menu « Cours », donnez un titre et cliquez sur « Créer le cours ».
 2. Écrivez la description, puis ajoutez les prérequis et les ressources : un PDF de 10 Mo au plus, ou un lien `https`.
-3. Cliquez sur « Publier le cours ». Il apparaît tout de suite au catalogue.
+3. Cliquez sur « Publier le cours ». Il apparaît tout de suite au catalogue. Deux cours publiés ne peuvent pas avoir le même titre.
+
+Tous les boutons de ce formulaire gardent aussi un prérequis, un lien ou un PDF déjà rempli. Si l’un d’eux est refusé, rien n’est enregistré : corrigez-le, puis recommencez. Un cours ne peut pas être son propre prérequis, ni demander un cours qui le demande déjà.
 
 ### Écrire les questions
 
 Depuis la fiche du cours, sous « Évaluer » :
 
-- **Examen final :** autant de questions que vous voulez, chacune avec ses points et une seule bonne réponse. Sans question, l’examen reste fermé.
+- **Examen final :** autant de questions que vous voulez, chacune avec ses points, 2 à 10 réponses et une seule bonne. Sans question, l’examen reste fermé.
 - **Orientation :** jusqu’à trois questions. Elles servent au QCM du domaine.
 
 Une question retirée n’apparaît plus, mais les notes déjà données ne changent pas.
 
 ### Publier ses disponibilités
 
-Dans « Disponibilités », choisissez un jour qui revient chaque semaine ou une seule date, les heures, et des créneaux de 30 minutes ou 1 heure. Une plage dure un an au plus. Elle est refusée si elle en chevauche une autre.
+Dans « Disponibilités », choisissez un jour qui revient chaque semaine ou une seule date, les heures, et des créneaux de 30 minutes ou 1 heure. Une plage dure un an au plus. Elle est refusée si elle en chevauche une autre, ou si tous ses créneaux sont déjà passés.
 
 ### Suivre ses séances
 
-« Séances » montre chaque réservation avec le score de l’étudiant.
+« Séances » montre toutes vos séances réservées, avec le score de chaque étudiant, et vos créneaux libres des deux prochaines semaines. « Créneaux suivants » mène aux deux semaines d’après.
 
 - **Annuler un créneau :** l’étudiant est prévenu et ne perd aucun point. Le créneau disparaît.
 - **Marquer absent :** possible après la fin de la séance. En cas d’erreur, « Annuler l’absence » rend les points.
@@ -91,7 +95,7 @@ Dans « Disponibilités », choisissez un jour qui revient chaque semaine ou une
 
 ### Traiter les demandes
 
-Dans « Demandes », ouvrez les diplômes de la personne, puis cliquez sur « Accepter » ou « Refuser ». Un refus demande un motif, envoyé par email.
+Une demande apparaît quand l’enseignant a confirmé son email. Dans « Demandes », ouvrez les diplômes de la personne, puis cliquez sur « Accepter » ou « Refuser ». Un refus demande un motif, envoyé par email.
 
 ### Ranger le catalogue
 

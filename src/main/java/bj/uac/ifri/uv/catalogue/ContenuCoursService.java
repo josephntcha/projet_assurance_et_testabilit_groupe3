@@ -15,7 +15,11 @@ public class ContenuCoursService {
 	}
 
 	public void enregistrer(long coursId, long enseignantId, String titre, String description) {
-		cours.sien(coursId, enseignantId).decrire(titre, description);
+		Cours choisi = cours.sien(coursId, enseignantId);
+		if (choisi.estPublie()) {
+			catalogue.exigerTitreLibre(titre.strip(), coursId);
+		}
+		choisi.decrire(titre, description);
 	}
 
 	/** RG-06 : lien vers un cours de la plateforme s'il existe, simple titre sinon. */

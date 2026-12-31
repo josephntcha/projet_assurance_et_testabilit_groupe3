@@ -34,11 +34,24 @@
       const role = un('input[name=role]:checked', inscription).value.toLowerCase();
       un('[data-diplomes]', inscription).hidden = role !== 'enseignant';
       un('#dip', inscription).required = role === 'enseignant';
+      un('#dip', inscription).disabled = role !== 'enseignant'; // un fichier refusé ne bloque plus un étudiant
       tous('[data-texte-etudiant]', inscription).forEach((e) => { e.textContent = e.getAttribute('data-texte-' + role); });
     };
     tous('input[name=role]', inscription).forEach((choix) => choix.addEventListener('change', adapter));
     adapter();
   }
+
+  /* Fichiers : un PDF trop lourd se dit tout de suite, sans perdre la saisie. Le serveur vérifie aussi. */
+  tous('input[type=file]').forEach((champ) => champ.addEventListener('change', () => {
+    const mo = 1024 * 1024, fichiers = [...champ.files];
+    const lourd = fichiers.find((fichier) => fichier.size > 10 * mo);
+    const total = fichiers.reduce((somme, fichier) => somme + fichier.size, 0);
+    champ.setCustomValidity(lourd ? `« ${lourd.name} » est trop lourd. Choisissez un PDF de 10 Mo au maximum.`
+      : total > 40 * mo ? 'Ces fichiers sont trop lourds ensemble. Choisissez 40 Mo au maximum.' : '');
+    champ.reportValidity();
+  }));
+  /* Un champ refusé dans une section repliée : on l'ouvre, sinon le navigateur bloque l'envoi sans rien montrer */
+  document.addEventListener('invalid', (evenement) => { const section = evenement.target.closest('details'); if (section) section.open = true; }, true);
 
   /* QCM : une question à la fois, avec un avertissement avant d'envoyer des réponses vides */
   tous('[data-qcm]').forEach((formulaire) => {
@@ -56,7 +69,7 @@
       precedente.hidden = false; precedente.disabled = ici === 0;
       suivante.hidden = ici === questions.length - 1; terminer.hidden = !suivante.hidden;
     };
-    const aller = (pas) => { ici = Math.min(questions.length - 1, Math.max(0, ici + pas)); afficher(); un('input:checked', questions[ici])?.focus() ?? un('input', questions[ici]).focus(); };
+    const aller = (pas) => { ici = Math.min(questions.length - 1, Math.max(0, ici + pas)); afficher(); (un('input:checked', questions[ici]) || un('input', questions[ici])).focus(); };
     precedente.addEventListener('click', () => aller(-1));
     suivante.addEventListener('click', () => aller(1));
     formulaire.addEventListener('change', () => { averti = false; manque.hidden = true; });
@@ -82,6 +95,8 @@
       un('[data-resume-choisi]', creneaux).textContent = bouton.dataset.resume;
       un('[data-confirmer]', creneaux).disabled = false;
     }));
+    // Réseau lent : un créneau cliqué avant l'arrivée de ce script est choisi maintenant
+    if (boutons.includes(document.activeElement)) document.activeElement.click();
   }
 
   /* Disponibilités : aperçu des créneaux avant de publier */
@@ -106,13 +121,14 @@
   const reponses = un('[data-reponses]');
   if (reponses) {
     const bouton = un('[data-ajouter-reponse]', reponses);
-    bouton.hidden = false;
+    const adapter = () => { bouton.hidden = tous('.rang', reponses).length >= Number(reponses.dataset.reponses); };
+    adapter();
     bouton.addEventListener('click', () => {
       const lignes = tous('.rang', reponses), copie = lignes[0].cloneNode(true), rang = lignes.length;
       const [choix, texte] = tous('input', copie);
       choix.value = rang; choix.checked = false; choix.setAttribute('aria-label', `La réponse ${rang + 1} est la bonne`);
       texte.value = ''; texte.setAttribute('aria-label', `Réponse ${rang + 1}`);
-      bouton.before(copie); texte.focus();
+      bouton.before(copie); texte.focus(); adapter();
     });
   }
 

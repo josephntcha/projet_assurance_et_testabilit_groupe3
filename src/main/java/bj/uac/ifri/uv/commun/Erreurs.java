@@ -1,6 +1,7 @@
 package bj.uac.ifri.uv.commun;
 
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.Instant;
 
 import org.hibernate.exception.ConstraintViolationException;
@@ -49,6 +50,12 @@ public class Erreurs {
 		return page(HttpStatus.NOT_FOUND, "Cette page n’existe pas", "Vérifiez l’adresse, ou revenez au catalogue.");
 	}
 
+	/** Une date écrite à la main, hors du calendrier : aucune page n'en produit. */
+	@ExceptionHandler(DateTimeException.class)
+	ModelAndView dateImpossible() {
+		return page(HttpStatus.BAD_REQUEST, "Cette date n’est pas valable.", "Revenez à la page précédente et choisissez une autre date.");
+	}
+
 	/** Une contrainte d'unicité de la base a refusé l'écriture. Hors d'un repository, Hibernate donne sa propre erreur. */
 	@ExceptionHandler({ DataIntegrityViolationException.class, ConstraintViolationException.class })
 	ModelAndView doublon() {
@@ -57,7 +64,8 @@ public class Erreurs {
 
 	@ExceptionHandler(MaxUploadSizeExceededException.class)
 	ModelAndView tropGros() {
-		return page(HttpStatus.CONTENT_TOO_LARGE, "Ce fichier est trop lourd", "Choisissez un PDF de 10 Mo au maximum.");
+		return page(HttpStatus.CONTENT_TOO_LARGE, "Cet envoi est trop lourd.",
+				"Choisissez des PDF de 10 Mo au maximum chacun, et 40 Mo au maximum ensemble.");
 	}
 
 	private ModelAndView page(HttpStatus statut, String cause, String aide) {

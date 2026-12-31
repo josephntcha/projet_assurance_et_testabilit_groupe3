@@ -79,9 +79,15 @@ public class ReservationController {
 	}
 
 	@PostMapping("/reservations/{id}/annulation")
-	String annuler(@PathVariable long id, @AuthenticationPrincipal CompteConnecte personne, RedirectAttributes suite) {
-		Reservation annulee = annulations.annuler(id, personne.id());
-		suite.addFlashAttribute("annulee", annulee.enseignant().nomComplet());
-		return "redirect:/seances";
+	String annuler(@PathVariable long id, @RequestParam(defaultValue = "" + Reservation.COUT_ANNULATION) int cout,
+			@AuthenticationPrincipal CompteConnecte personne, RedirectAttributes suite) {
+		try {
+			Reservation annulee = annulations.annuler(id, personne.id(), cout);
+			suite.addFlashAttribute("annulee", annulee.enseignant().nomComplet());
+			return "redirect:/seances";
+		} catch (CoutAugmente refus) {
+			suite.addFlashAttribute("refus", refus);
+			return "redirect:/reservations/" + id + "/annulation";
+		}
 	}
 }

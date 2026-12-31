@@ -7,13 +7,13 @@ Une seule application Spring Boot 4.2 en Java 21, avec des pages Thymeleaf et un
 Il faut un JDK 21 ou plus récent, et Docker pour la base et les emails.
 
 ```
-docker run -d --name uv-base -p 5432:5432 -e POSTGRES_DB=uv -e POSTGRES_USER=uv -e POSTGRES_PASSWORD=uv postgres:17-alpine
-docker run -d --name uv-courrier -p 1025:1025 -p 8025:8025 axllent/mailpit
+docker run -d --name uv-base -p 127.0.0.1:5432:5432 -e POSTGRES_DB=uv -e POSTGRES_USER=uv -e POSTGRES_PASSWORD=uv postgres:17-alpine
+docker run -d --name uv-courrier -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
 ./mvnw spring-boot:run -Dspring-boot.run.arguments=demo
 ./mvnw spring-boot:run
 ```
 
-Sous Windows, remplacez `./mvnw` par `mvnw.cmd`. Flyway crée les tables au premier démarrage.
+Sous Windows, tapez les commandes de ce guide dans **Git Bash**, installé avec Git : elles y marchent telles quelles. PowerShell n’accepte ni `export`, ni `<`. Flyway crée les tables au premier démarrage.
 
 ## Structure
 
@@ -68,7 +68,7 @@ docker compose run --rm app demo --effacer
 npm test
 ```
 
-Rechargez la démonstration avant chaque campagne. `UV_ADRESSE` et `UV_MAILPIT` visent une autre installation que `localhost:8080` et `localhost:8025`.
+Rechargez la démonstration avant chaque campagne. Évitez entre 23 h et minuit : la salle ouverte passe alors au lendemain, et les deux essais de la salle échouent. `UV_ADRESSE` et `UV_MAILPIT` visent une autre installation que `localhost:8080` et `localhost:8025`.
 
 ### Charge et arrêt brutal
 
@@ -96,16 +96,36 @@ node outils/mesures.mjs documentation/qualite/metriques-code.md
 
 `resultats.mjs` réécrit la [table des résultats](qualite/table-des-resultats.md) à partir des rapports de tests. Le résultat d’un cas manuel se saisit dans `qualite/cas.json`, champ `manuel`. `mesures.mjs` écrit les [métriques ck et JaCoCo](qualite/metriques-code.md). Leur lecture, dans [mesures.md](qualite/mesures.md), se met à jour à la main. ck s’arrête sur un `switch` écrit directement comme argument d’un appel : passez par une variable.
 
+Pour la complexité du JavaScript, cette commande liste chaque fonction. Une valeur au-dessus de 10 est à corriger :
+
+```
+npx --yes eslint@9 --no-config-lookup --rule '{"complexity":["warn",0]}' src/main/resources/static/js
+```
+
 ## Décisions prises pendant la réalisation
 
 - **`GET /enseignant/cours`** s’ajoute aux adresses de la fiche technique : il fallait une page qui liste les cours de l’enseignant.
 - **Une plage dure un an au plus,** pour qu’une erreur de date ne crée pas des milliers de créneaux.
 - **L’inscription dit quand un email est déjà pris,** comme les maquettes. La page « Mot de passe oublié », elle, donne toujours la même réponse.
+- **RG-40, à valider par le groupe : un étudiant n’a pas deux séances en même temps.** Tout tient dans `ReservationRepository` : retirez `exigerEtudiantLibre` et `estOccupe` pour revenir en arrière, avec les tests RG-40 et la phrase du guide.
+- **RG-41, à valider par le groupe : un enseignant confirme son email,** comme un étudiant. Pour revenir en arrière, il faut reprendre :
+  - `Utilisateur` : `peutSeConnecter`, `attendConfirmation`, `reprendreInscription` et `reinitialiser` ;
+  - `OuvertureEnseignant`, `CompteService.enseignant`, `UtilisateurRepository.inscrire` et `CompteController` (page d’arrivée) ;
+  - `DemandeRepository.ouvertes` et `DemandeEnseignant.decider` ;
+  - `inscription.html`, le guide d’utilisation et les tests RG-41. `V4__email_enseignant.sql` reste : une migration livrée ne se retire pas, et celle-ci ne gêne pas l’ancienne règle.
+- **RG-42, à valider par le groupe : deux cours publiés n’ont pas le même titre,** majuscules ou non. Un brouillon reste libre. Dans une base qui a déjà des doublons, `V5__titre_unique.sql` garde le titre du plus ancien et ajoute leur numéro aux autres. Pour revenir en arrière : `CoursRepository.exigerTitreLibre` et ses deux appels, les tests RG-42, la phrase du guide, et une nouvelle migration avec `DROP INDEX cours_titre_publie`.
+- **Le lien de confirmation demande le mot de passe.** Le lien prouve que l’adresse est à la personne, le mot de passe prouve que c’est elle qui s’est inscrite.
+- **Le formulaire d’un cours s’enregistre en entier ou pas du tout** (`RedactionCours`).
+- **Des prérequis ne tournent pas en rond** (`Cours.exiger`), et une question a 10 réponses au plus (`Redaction`).
 
 ## Limites connues
 
 - Aucune limite au nombre d’essais de connexion. À ajouter avant une mise en ligne.
 - Changer de mot de passe ne ferme pas les sessions déjà ouvertes sur d’autres appareils.
+- Quand la messagerie est arrêtée, une réservation attend jusqu’à 6 secondes : les deux emails sont essayés avant d’afficher la page, qui peut ainsi dire qu’ils ne sont pas partis.
+- Trois demandes « Commencer l’examen » envoyées au même instant par un programme ouvrent plusieurs tentatives, comme trois clics successifs. Dans la page, le bouton se bloque après le premier clic.
 - Le PDF d’une ressource retirée reste sur le disque, sans être accessible.
+- Tant qu’un enseignant n’a pas confirmé son email, une personne qui se réinscrit avec cette adresse remplace sa demande et ses diplômes. Il doit alors s’inscrire de nouveau. Une fois l’email confirmé, c’est impossible. Pour l’éviter tout à fait, il faudrait garder chaque inscription à part jusqu’à sa confirmation.
+- Au-delà de 100 Mo, un envoi sans JavaScript peut afficher une coupure de connexion au lieu du message.
 - L’application parle HTTP. Le HTTPS se place devant, avec un serveur mandataire.
 - La salle simulée ne transmet ni son ni image. La salle JaaS n’a pas encore été essayée avec un vrai compte.

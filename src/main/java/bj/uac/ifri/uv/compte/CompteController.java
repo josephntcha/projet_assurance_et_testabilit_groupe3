@@ -26,6 +26,8 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller
 public class CompteController {
 
+	private static final String LIEN_PERIME = "redirect:/connexion?lienPerime";
+
 	private final InscriptionEtudiant etudiants;
 	private final ConfirmationService confirmation;
 	private final InscriptionEnseignant enseignants;
@@ -71,13 +73,27 @@ public class CompteController {
 		return "inscription";
 	}
 
-	/** Le lien de l'email active le compte et mène directement à l'accueil. */
+	/** Le lien de l'email n'active rien : il ouvre la page qui demande le mot de passe. */
 	@GetMapping("/confirmation")
-	String confirmer(@RequestParam(defaultValue = "") String jeton, HttpServletRequest requete, HttpServletResponse reponse) {
-		return confirmation.confirmer(jeton).map(compte -> {
-			ouvrirSession(compte, requete, reponse);
-			return "redirect:/accueil?bienvenue";
-		}).orElse("redirect:/connexion?lienPerime");
+	String confirmation(@RequestParam(defaultValue = "") String jeton, Model page) {
+		page.addAttribute("jeton", jeton);
+		return confirmation.lienValide(jeton) ? "confirmation" : LIEN_PERIME;
+	}
+
+	/** Le compte activé mène directement à l'accueil, ou à la demande de l'enseignant. */
+	@PostMapping("/confirmation")
+	String confirmer(@RequestParam String jeton, @RequestParam String motDePasse, Model page, HttpServletRequest requete,
+			HttpServletResponse reponse) {
+		try {
+			return confirmation.confirmer(jeton, motDePasse).map(CompteConnecte::de).map(compte -> {
+				ouvrirSession(compte, requete, reponse);
+				return compte.estEtudiant() ? "redirect:/accueil?bienvenue" : "redirect:/enseignant/demande";
+			}).orElse(LIEN_PERIME);
+		} catch (RegleNonRespectee refus) {
+			reponse.setStatus(HttpStatus.CONFLICT.value());
+			Erreurs.afficher(page, refus);
+			return confirmation(jeton, page);
+		}
 	}
 
 	private static void ouvrirSession(CompteConnecte compte, HttpServletRequest requete, HttpServletResponse reponse) {

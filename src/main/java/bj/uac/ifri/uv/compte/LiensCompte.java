@@ -46,8 +46,12 @@ public class LiensCompte {
 		return compte(MOT_DE_PASSE, jeton);
 	}
 
+	/**
+	 * Le compte est verrouillé avant tout contrôle. Une inscription, une confirmation ou un changement de mot de passe en
+	 * cours se termine donc d'abord, et le lien est comparé au mot de passe qui en résulte (RG-35).
+	 */
 	private Optional<Utilisateur> compte(String usage, String jeton) {
-		return jetons.compte(jeton).stream().boxed().findFirst().flatMap(comptes::findById)
+		return jetons.compte(jeton).stream().boxed().findFirst().map(comptes::verrouiller)
 				.filter(trouve -> jetons.estValide(jeton, usage, trouve.motDePasse()));
 	}
 }

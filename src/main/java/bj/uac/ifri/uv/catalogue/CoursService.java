@@ -37,6 +37,8 @@ public class CoursService {
 	}
 
 	public void publier(long coursId, long enseignantId) {
-		sien(coursId, enseignantId).publier(horloge.instant());
+		Cours choisi = sien(coursId, enseignantId);
+		cours.exigerTitreLibre(choisi.titre(), coursId);
+		choisi.publier(horloge.instant());
 	}
 }

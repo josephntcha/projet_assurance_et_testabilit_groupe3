@@ -19,9 +19,9 @@ public class AnnulationService {
 	}
 
 	/** La pénalité ne s'enregistre pas : elle se déduit de la date d'annulation et du début (RG-22). */
-	public Reservation annuler(long reservationId, long etudiantId) {
+	public Reservation annuler(long reservationId, long etudiantId, int coutAnnonce) {
 		Reservation reservation = reservations.exigerPourModifier(reservationId).pour(etudiantId);
-		reservation.annuler(horloge.instant());
+		reservation.annuler(horloge.instant(), coutAnnonce);
 		avis.annuleeParEtudiant(reservation);
 		return reservation;
 	}

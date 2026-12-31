@@ -15,6 +15,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.WebInvocationPrivilegeEvaluator;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
 
 /** Droits par adresse (ENF-02). Chaque service vérifie ensuite que l'objet appartient à la personne. */
 @Configuration
@@ -33,8 +35,8 @@ public class Securite {
 		http.authorizeHttpRequests(acces -> acces
 				.requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
 				.requestMatchers("/polices/**", "/favicon.svg", "/icones.svg", "/actuator/health", "/error").permitAll()
-				.requestMatchers(HttpMethod.GET, "/", "/cursus/{id}", "/cours/{id}", "/confirmation").permitAll()
-				.requestMatchers("/inscription", "/connexion", "/mot-de-passe/*").permitAll()
+				.requestMatchers(HttpMethod.GET, "/", "/cursus/{id}", "/cours/{id}").permitAll()
+				.requestMatchers("/inscription", "/connexion", "/confirmation", "/mot-de-passe/*").permitAll()
 				.requestMatchers("/admin/**").hasRole("ADMINISTRATEUR")
 				.requestMatchers("/enseignant/**", "/disponibilites", "/creneaux/annulation",
 						"/reservations/{id}/absence", "/reservations/{id}/absence/annulation").hasRole(ENSEIGNANT)
@@ -50,11 +52,19 @@ public class Securite {
 				.usernameParameter("email").passwordParameter("motDePasse")
 				.successHandler(new AccueilSelonRole(droits::getObject))
 				.failureHandler((requete, reponse, erreur) -> reponse.sendRedirect(requete.getContextPath()
-						+ (erreur instanceof DisabledException ? "/connexion?nonConfirme" : "/connexion?erreur"))));
+						+ pageApresEchec(erreur))));
 		http.logout(sortie -> sortie.logoutUrl("/deconnexion").logoutSuccessUrl("/"));
 		http.exceptionHandling(erreurs -> erreurs.accessDeniedHandler(new AccessDeniedHandlerImpl()));
 		http.headers(entetes -> entetes.contentSecurityPolicy(regle -> regle.policyDirectives(POLITIQUE_CONTENU)));
 		return http.build();
+	}
+
+	/** Une panne de la base n'est pas un mauvais mot de passe : la page le dit (ENF-08). */
+	private static String pageApresEchec(AuthenticationException erreur) {
+		if (erreur instanceof AuthenticationServiceException) {
+			return "/connexion?indisponible";
+		}
+		return erreur instanceof DisabledException ? "/connexion?nonConfirme" : "/connexion?erreur";
 	}
 
 	@Bean

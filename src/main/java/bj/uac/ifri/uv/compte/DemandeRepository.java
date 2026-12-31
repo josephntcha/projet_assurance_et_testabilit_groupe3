@@ -14,7 +14,10 @@ import jakarta.persistence.LockModeType;
 
 public interface DemandeRepository extends JpaRepository<DemandeEnseignant, Long> {
 
-	@Query("SELECT d FROM DemandeEnseignant d JOIN FETCH d.enseignant WHERE d.decision IS NULL ORDER BY d.deposeeLe, d.id")
+	/** Une demande n'arrive chez l'administrateur que si l'email de l'enseignant est confirmé (RG-41). */
+	@Query("""
+			SELECT d FROM DemandeEnseignant d JOIN FETCH d.enseignant e WHERE d.decision IS NULL AND e.emailConfirmeLe IS NOT NULL
+			ORDER BY d.deposeeLe, d.id""")
 	List<DemandeEnseignant> ouvertes();
 
 	/** Deux administrateurs ne peuvent pas décider en même temps de la même demande. */

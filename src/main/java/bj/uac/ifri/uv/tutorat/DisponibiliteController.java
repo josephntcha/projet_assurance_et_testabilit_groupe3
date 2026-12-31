@@ -79,11 +79,13 @@ public class DisponibiliteController {
 		return Dates.jour(horloge.instant());
 	}
 
+	/** « depuis » ramène à la page où se trouvait le créneau, si ce n'était pas la première. */
 	@PostMapping("/creneaux/annulation")
-	String annuler(@RequestParam long plage, @RequestParam Instant debut, @AuthenticationPrincipal CompteConnecte personne, RedirectAttributes suite) {
+	String annuler(@RequestParam long plage, @RequestParam Instant debut, @RequestParam(required = false) LocalDate depuis,
+			@AuthenticationPrincipal CompteConnecte personne, RedirectAttributes suite) {
 		creneaux.annuler(plage, debut, personne.id());
 		suite.addFlashAttribute("reussite", "Créneau annulé")
 				.addFlashAttribute("detail", "S’il était réservé, l’étudiant est prévenu par email et ne perd aucun point.");
-		return "redirect:/seances";
+		return depuis == null ? "redirect:/seances" : "redirect:/seances?depuis=" + depuis;
 	}
 }

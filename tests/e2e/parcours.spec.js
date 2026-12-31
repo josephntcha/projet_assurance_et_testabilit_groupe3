@@ -163,7 +163,9 @@ test('CT-86 : la réservation aboutit au clavier seul', async ({ page, request }
   await allerA(page.getByRole('link', { name: 'Réserver une séance' }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réserver une séance');
-  const creneau = page.locator('.creneau:enabled').nth(Math.floor(Math.random() * 4));
+  // Les autres tests réservent en même temps : on choisit parmi les créneaux vraiment libres
+  const libres = page.locator('.creneau:enabled');
+  const creneau = libres.nth(Math.floor(Math.random() * Math.min(4, await libres.count())));
   await allerA(creneau);
   expect(await creneau.evaluate((element) => getComputedStyle(element).outlineStyle), 'le focus se voit').not.toBe('none');
   await page.keyboard.press('Space');

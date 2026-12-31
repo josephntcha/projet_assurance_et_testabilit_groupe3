@@ -31,6 +31,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import bj.uac.ifri.uv.Jeu;
 import bj.uac.ifri.uv.TestIntegration;
 import bj.uac.ifri.uv.fichier.PdfSimple;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+import jakarta.servlet.RequestDispatcher;
 
 /** Plan qualité, 4.7 : chaque accès interdit est tenté par une requête directe, sans passer par les boutons. */
 class SecuriteIT extends TestIntegration {
@@ -51,7 +54,7 @@ class SecuriteIT extends TestIntegration {
 			Map.entry("GET /admin/catalogue", "A"), Map.entry("POST /admin/catalogue", "A"), Map.entry("POST /admin/cursus/1/ordre", "A"));
 	/** Ouvertes à toute personne, ou à toute personne connectée. */
 	private static final List<String> OUVERTES = List.of("GET /", "GET /cursus/{id}", "GET /cours/{id}", "GET /inscription", "POST /inscription",
-			"GET /confirmation", "GET /connexion", "GET /mot-de-passe/oubli", "POST /mot-de-passe/oubli", "GET /mot-de-passe/nouveau",
+			"GET /confirmation", "POST /confirmation", "GET /connexion", "GET /mot-de-passe/oubli", "POST /mot-de-passe/oubli", "GET /mot-de-passe/nouveau",
 			"POST /mot-de-passe/nouveau", "GET /ressources/{id}");
 
 	@Autowired
@@ -192,5 +195,40 @@ class SecuriteIT extends TestIntegration {
 		web.perform(get("/cours/999999")).andExpect(status().isNotFound()).andExpect(content().string(containsString("Cette page n’existe pas")));
 		lire(jeu.awa, "/reservations/999/annulation").andExpect(status().isNotFound());
 		envoyer(jeu.awa, "/reservations", "cours", "x").andExpect(status().is4xxClientError());
+	}
+
+	/** La page que Spring affiche pour ce statut, quand aucun contrôleur n'a répondu. */
+	private ResultActions pageErreur(int statut) throws Exception {
+		return web.perform(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, statut).accept(MediaType.TEXT_HTML)).andExpect(status().is(statut));
+	}
+
+	@Test
+	@DisplayName("ENF-08 : une page inconnue ou réservée n’affirme pas que l’accès est refusé")
+	void pageInaccessible() throws Exception {
+		pageErreur(403).andExpect(content().string(containsString("<h1>Page inaccessible</h1>")));
+	}
+
+	@Test
+	@DisplayName("ENF-08 : chaque erreur du serveur donne sa cause et l’action possible")
+	void textesErreur() throws Exception {
+		pageErreur(403).andExpect(content().string(containsString("Cette page n’existe pas, ou elle n’est pas accessible avec votre compte.")))
+				.andExpect(content().string(containsString("Si vous venez d’envoyer un formulaire, rechargez la page précédente")));
+		pageErreur(404).andExpect(content().string(containsString("<h1>Page introuvable</h1>"))).andExpect(content().string(containsString("Vérifiez l’adresse, ou revenez au catalogue.")));
+		for (int panne : new int[] { 500, 503 }) {
+			pageErreur(panne).andExpect(content().string(containsString("Le service ne répond pas pour le moment.")))
+					.andExpect(content().string(containsString("Réessayez dans une minute.")))
+					.andExpect(content().string(not(containsString("Votre demande n’a pas pu être traitée."))));
+		}
+		for (int refus : new int[] { 400, 405 }) {
+			pageErreur(refus).andExpect(content().string(containsString("Votre demande n’a pas pu être traitée.")))
+					.andExpect(content().string(not(containsString("Le service ne répond pas"))));
+		}
+	}
+
+	@Test
+	@DisplayName("ENF-08 : un envoi trop lourd donne les deux limites, par fichier et pour l’ensemble")
+	void envoiTropLourd() throws Exception {
+		pageErreur(413).andExpect(content().string(containsString("Cet envoi est trop lourd.")))
+				.andExpect(content().string(containsString("10 Mo au maximum chacun, et 40 Mo au maximum ensemble")));
 	}
 }

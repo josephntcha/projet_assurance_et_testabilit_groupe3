@@ -7,7 +7,7 @@
 <th:block th:replace="~{morceaux :: messages}"></th:block>
 <div class="deux"><form class="large panneau pile" style="gap: 20px" th:action="@{/enseignant/cours/{id}/questions(id=${cours.id})}" method="post"><input type="hidden" name="orientation" th:value="${orientation}"><input type="hidden" name="question" th:if="${saisie.question != null}" th:value="${saisie.question}">
 <h2 th:text="${saisie.question != null} ? 'Modifier la question' : 'Nouvelle question'">Question</h2><div class="champ"><label for="en">Énoncé</label><textarea id="en" name="enonce" rows="2" maxlength="2000" required th:text="${saisie.enonce}"></textarea></div>
-<fieldset class="pile" style="gap: 10px" data-reponses><legend style="margin-bottom: 10px">Réponses : cochez la bonne</legend>
+<fieldset class="pile" style="gap: 10px" data-reponses="10"><legend style="margin-bottom: 10px">Réponses : cochez la bonne</legend>
 <div class="rang" style="flex-wrap: nowrap" th:each="r, rang : ${saisie.reponses}"><input type="radio" name="bonnes" class="case" th:value="${rang.index}" th:aria-label="'La réponse ' + ${rang.count} + ' est la bonne'" th:checked="${saisie.bonnes != null and #lists.contains(saisie.bonnes, rang.index)}"><input type="text" name="reponses" maxlength="1000" th:aria-label="'Réponse ' + ${rang.count}" th:value="${r}"></div>
 <button type="button" class="btn second petit" style="align-self: flex-start" data-ajouter-reponse hidden><svg width="18" height="18" aria-hidden="true"><use href="/icones.svg#plus"/></svg>Ajouter une réponse</button></fieldset>
 <div class="champ" style="max-width: 160px" th:unless="${orientation}"><label for="pt">Points</label><input id="pt" name="points" type="number" min="1" max="1000" required th:value="${saisie.points}"></div>

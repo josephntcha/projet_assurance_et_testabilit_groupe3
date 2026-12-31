@@ -193,9 +193,9 @@ SELECT id, debut + interval '35 minutes' FROM reservation WHERE annulee_le IS NU
 
 -- Une plage de Rachelle qui commence maintenant : une salle est ouverte dès le chargement. Trop tard le soir, elle passe au lendemain.
 INSERT INTO plage (enseignant_id, date_debut, date_fin, heure_debut, heure_fin, duree_minutes)
-SELECT pg_temp.qui('rachelle'), j.jour, j.jour, j.heure, j.heure + interval '3 hours', 30
-FROM (SELECT CASE WHEN localtime < '20:30' THEN current_date ELSE current_date + 1 END AS jour,
-  CASE WHEN localtime < '20:30' THEN date_bin('30 minutes', localtimestamp, current_date::timestamp)::time ELSE time '09:00' END AS heure) AS j;
+SELECT pg_temp.qui('rachelle'), j.jour, j.jour, j.heure, LEAST(j.heure, time '20:30') + interval '3 hours', 30
+FROM (SELECT CASE WHEN localtime < '23:00' THEN current_date ELSE current_date + 1 END AS jour,
+  CASE WHEN localtime < '23:00' THEN date_bin('30 minutes', localtimestamp, current_date::timestamp)::time ELSE time '09:00' END AS heure) AS j;
 INSERT INTO reservation (plage_id, debut, etudiant_id, cours_id, reservee_le)
 SELECT p.id, (p.date_debut + p.heure_debut)::timestamptz + v.rang * interval '30 minutes', pg_temp.qui(v.etudiant), pg_temp.le_cours('Python'), now() - interval '2 days'
 FROM (SELECT * FROM plage ORDER BY id DESC LIMIT 1) p CROSS JOIN (VALUES ('boris', 0), ('awa', 1)) AS v (etudiant, rang);

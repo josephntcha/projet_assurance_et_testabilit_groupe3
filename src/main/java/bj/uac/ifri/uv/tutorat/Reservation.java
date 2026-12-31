@@ -89,7 +89,12 @@ public class Reservation {
 
 	/** RG-22 : gratuit jusqu'à 2 h 00 avant le début, compris. À 1 h 59, 12 points. */
 	public int coutAnnulation(Instant instant) {
-		return instant.isAfter(debut.minus(DELAI_GRATUIT)) ? COUT_ANNULATION : 0;
+		return instant.isAfter(finAnnulationGratuite()) ? COUT_ANNULATION : 0;
+	}
+
+	/** Le dernier moment où l'annulation ne coûte rien. */
+	public Instant finAnnulationGratuite() {
+		return debut.minus(DELAI_GRATUIT);
 	}
 
 	/** Les points que cette séance a coûtés. */
@@ -135,8 +140,12 @@ public class Reservation {
 		return etat(maintenant) == Etat.A_VENIR && maintenant.isBefore(debut);
 	}
 
-	public void annuler(Instant instant) {
+	/** Le coût annoncé sur la page ne peut pas augmenter sans que l'étudiant le voie avant de confirmer. */
+	public void annuler(Instant instant, int coutAnnonce) {
 		exiger(estAnnulable(instant), "Cette séance a commencé ou n’est plus prévue.", "Une séance s’annule avant son heure de début.");
+		if (coutAnnulation(instant) > coutAnnonce) {
+			throw new CoutAugmente();
+		}
 		annuleeLe = instant;
 	}
 

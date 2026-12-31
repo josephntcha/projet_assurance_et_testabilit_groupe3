@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import bj.uac.ifri.uv.commun.Erreurs;
+import bj.uac.ifri.uv.commun.Introuvable;
 import bj.uac.ifri.uv.commun.RegleNonRespectee;
 import bj.uac.ifri.uv.compte.CompteConnecte;
 import bj.uac.ifri.uv.fichier.FichierPdf;
@@ -30,27 +31,17 @@ import jakarta.servlet.http.HttpServletResponse;
 public class CoursController {
 
 	private final CoursService service;
-	private final ContenuCoursService contenu;
+	private final RedactionCours redaction;
 	private final CoursRepository cours;
-	private final RessourcesCoursService ressources;
-	private final PdfCoursService pdf;
 	private final RessourceService lecture;
 	private final StockageFichiers stockage;
 
-	public CoursController(CoursService service, ContenuCoursService contenu, CoursRepository cours, RessourcesCoursService ressources,
-			PdfCoursService pdf, RessourceService lecture, StockageFichiers stockage) {
+	public CoursController(CoursService service, RedactionCours redaction, CoursRepository cours, RessourceService lecture, StockageFichiers stockage) {
 		this.service = service;
-		this.contenu = contenu;
+		this.redaction = redaction;
 		this.cours = cours;
-		this.ressources = ressources;
-		this.pdf = pdf;
 		this.lecture = lecture;
 		this.stockage = stockage;
-	}
-
-	/** Les actions du formulaire. Titre et description sont enregistrés à chaque envoi, pour ne rien perdre. */
-	enum Action {
-		ENREGISTRER, PUBLIER, AJOUTER_PREREQUIS, RETIRER_PREREQUIS, AJOUTER_PDF, AJOUTER_LIEN, RETIRER_RESSOURCE
 	}
 
 	@GetMapping("/enseignant/cours")
@@ -74,45 +65,28 @@ public class CoursController {
 	String modifier(@PathVariable long id, @AuthenticationPrincipal CompteConnecte personne, Model page) {
 		Cours choisi = service.sien(id, personne.id());
 		page.addAttribute("cours", choisi).addAttribute("publies", cours.publies());
-		if (!page.containsAttribute("titre")) {
-			page.addAttribute("titre", choisi.titre()).addAttribute("description", choisi.description());
+		if (!page.containsAttribute("titreSaisi")) {
+			page.addAttribute("titreSaisi", choisi.titre()).addAttribute("description", choisi.description());
 		}
 		return "enseignant/cours";
 	}
 
+	/** Titre et description sont enregistrés avec chaque bouton. En cas de refus, rien ne l'est, et la page garde la saisie. */
 	@PostMapping("/enseignant/cours/{id}")
-	String enregistrer(@PathVariable long id, @RequestParam(defaultValue = "ENREGISTRER") String action, @RequestParam String titre,
-			@RequestParam(defaultValue = "") String description, @RequestParam Map<String, String> champs,
-			@RequestParam(required = false) MultipartFile fichier, @AuthenticationPrincipal CompteConnecte personne, Model page,
-			HttpServletResponse reponse, RedirectAttributes suite) {
+	String enregistrer(@PathVariable long id, @RequestParam String titre, @RequestParam(defaultValue = "") String description,
+			@RequestParam Map<String, String> champs, @RequestParam(required = false) MultipartFile fichier,
+			@AuthenticationPrincipal CompteConnecte personne, Model page, HttpServletResponse reponse, RedirectAttributes suite) {
 		try {
-			String[] choix = action.split(":", 2); // « RETIRER_RESSOURCE:12 » porte aussi l'objet visé
-			contenu.enregistrer(id, personne.id(), titre, description);
-			executer(Action.valueOf(choix[0]), choix.length > 1 ? choix[1] : "", id, personne.id(), champs, fichier);
-			suite.addFlashAttribute("reussite", "PUBLIER".equals(action) ? "Cours publié" : "Modifications enregistrées");
+			SaisieCours saisie = SaisieCours.de(champs, fichier);
+			redaction.enregistrer(id, personne.id(), saisie);
+			suite.addFlashAttribute("reussite", saisie.publie() ? "Cours publié" : "Modifications enregistrées");
 			return "redirect:/enseignant/cours/" + id;
 		} catch (RegleNonRespectee refus) {
 			reponse.setStatus(HttpStatus.CONFLICT.value());
 			Erreurs.afficher(page, refus);
-			page.addAttribute("titre", titre).addAttribute("description", description);
+			page.addAttribute("titreSaisi", titre).addAttribute("description", description).addAttribute("saisie", champs);
+			page.addAttribute("fichierPerdu", fichier != null && !fichier.isEmpty());
 			return modifier(id, personne, page);
-		}
-	}
-
-	private void executer(Action action, String cible, long id, long enseignantId, Map<String, String> champs, MultipartFile fichier) {
-		switch (action) {
-			case ENREGISTRER -> { }
-			case PUBLIER -> service.publier(id, enseignantId);
-			case AJOUTER_PREREQUIS -> contenu.ajouterPrerequis(id, enseignantId, champs.getOrDefault("prerequis", ""));
-			case RETIRER_PREREQUIS -> contenu.retirerPrerequis(id, enseignantId, cible);
-			case AJOUTER_LIEN -> ressources.ajouterLien(id, enseignantId, champs.get("titreLien"), champs.getOrDefault("url", ""));
-			case RETIRER_RESSOURCE -> ressources.retirer(id, enseignantId, Long.parseLong(cible));
-			case AJOUTER_PDF -> {
-				if (fichier == null || fichier.isEmpty()) {
-					throw new RegleNonRespectee("Il manque le fichier.", "Choisissez un PDF, puis ajoutez-le.");
-				}
-				pdf.ajouter(id, enseignantId, champs.getOrDefault("titrePdf", ""), FichierPdf.de(fichier));
-			}
 		}
 	}
 

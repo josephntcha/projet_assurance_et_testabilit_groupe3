@@ -17,6 +17,9 @@ public class DroitPublier {
 	/** Rend l'enseignant, dont la ligne est verrouillée jusqu'à la fin de la transaction. */
 	public Utilisateur exiger(long enseignantId) {
 		Utilisateur enseignant = comptes.verrouiller(enseignantId);
+		if (enseignant.demandes().isEmpty()) {
+			throw new AccesRefuse("Vous n’avez pas encore de demande.", "Déposez vos diplômes pour demander le droit de publier.");
+		}
 		if (!enseignant.peutPublier()) {
 			boolean aLEtude = enseignant.demandes().stream().anyMatch(DemandeEnseignant::estOuverte);
 			throw aLEtude ? new AccesRefuse("Votre demande est à l’étude.", "Vous pourrez publier dès qu’elle sera acceptée.")

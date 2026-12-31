@@ -1,5 +1,6 @@
 package bj.uac.ifri.uv;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -28,6 +29,16 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import bj.uac.ifri.uv.compte.CompteConnecte;
 import bj.uac.ifri.uv.compte.UtilisateurRepository;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import jakarta.persistence.EntityManager;
 
 /**
  * Base des tests I et C : contrôleur, service et PostgreSQL ensemble. Chaque test part d'une base vide, remplie par
@@ -61,6 +72,10 @@ public abstract class TestIntegration {
 	protected Jeu jeu;
 	@Autowired
 	private UtilisateurRepository comptes;
+	@Autowired
+	protected PlatformTransactionManager transactions;
+	@Autowired
+	private EntityManager entites;
 
 	@DynamicPropertySource
 	static void reglages(DynamicPropertyRegistry registre) throws java.io.IOException {
@@ -107,8 +122,66 @@ public abstract class TestIntegration {
 		return requete;
 	}
 
+	/** 6 000 lettres au hasard : trop pour un index de PostgreSQL, même après compression. */
+	protected static String demesure() {
+		return new java.util.Random(1).ints(6000, 'a', 'z' + 1).mapToObj(Character::toString).collect(java.util.stream.Collectors.joining());
+	}
+
 	protected long compter(String table, String condition, Object... valeurs) {
 		return base.queryForObject("SELECT count(*) FROM " + table + " WHERE " + condition, Long.class, valeurs);
+	}
+
+	/**
+	 * Joue la seconde requête pendant que la première a déjà écrit, sans avoir encore validé sa transaction. La première ne
+	 * valide que lorsque PostgreSQL signale que la seconde attend un verrou : l'ordre est donc toujours le même.
+	 *
+	 * @return le statut de chaque réponse, ou le nom de l'erreur qui a traversé l'application
+	 */
+	protected List<String> pendant(Callable<ResultActions> premiere, Callable<ResultActions> seconde) throws Exception {
+		CountDownLatch ecrite = new CountDownLatch(1);
+		CountDownLatch valider = new CountDownLatch(1);
+		try (ExecutorService fils = Executors.newFixedThreadPool(2)) {
+			Future<String> une = fils.submit(() -> new TransactionTemplate(transactions).execute(etat -> {
+				String statut = statut(premiere);
+				entites.flush();
+				ecrite.countDown();
+				attendre(valider);
+				return statut;
+			}));
+			try {
+				assertThat(ecrite.await(20, TimeUnit.SECONDS)).as("la première requête a écrit").isTrue();
+				Future<String> autre = fils.submit(() -> statut(seconde));
+				attendreVerrou();
+				valider.countDown();
+				return List.of(une.get(), autre.get());
+			} finally {
+				valider.countDown();
+			}
+		}
+	}
+
+	private void attendreVerrou() throws InterruptedException {
+		long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+		while (compter("pg_stat_activity", "datname = current_database() AND wait_event_type = 'Lock'") == 0) {
+			assertThat(System.nanoTime()).as("la seconde requête attend un verrou").isLessThan(limite);
+			Thread.sleep(20);
+		}
+	}
+
+	private static void attendre(CountDownLatch signal) {
+		try {
+			signal.await(30, TimeUnit.SECONDS);
+		} catch (InterruptedException arret) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private static String statut(Callable<ResultActions> requete) {
+		try {
+			return String.valueOf(requete.call().andReturn().getResponse().getStatus());
+		} catch (Exception erreur) {
+			return "500 " + org.springframework.core.NestedExceptionUtils.getMostSpecificCause(erreur).getClass().getSimpleName();
+		}
 	}
 
 	@TestConfiguration
@@ -123,6 +196,12 @@ public abstract class TestIntegration {
 		@Primary
 		CourrierEnMemoire courrierEnMemoire() {
 			return new CourrierEnMemoire();
+		}
+
+		/** Les emails envoyés en arrière-plan partent ici tout de suite. */
+		@Bean
+		org.springframework.core.task.SyncTaskExecutor applicationTaskExecutor() {
+			return new org.springframework.core.task.SyncTaskExecutor();
 		}
 
 		@Bean

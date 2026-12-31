@@ -75,4 +75,23 @@ class VideoTest {
 			throw new java.io.UncheckedIOException(e);
 		}
 	}
+
+	@Test
+	@DisplayName("EF-22 : la clé au format « RSA PRIVATE KEY », celui de ssh-keygen dans l’aide de JaaS, est acceptée")
+	void cleDeSshKeygen() throws Exception {
+		KeyPairGenerator generateur = KeyPairGenerator.getInstance("RSA");
+		generateur.initialize(2048);
+		KeyPair cles = generateur.generateKeyPair();
+		// Une clé RSA de 2048 bits en PKCS#8 est la clé PKCS#1 précédée de 26 octets
+		byte[] pkcs1 = java.util.Arrays.copyOfRange(cles.getPrivate().getEncoded(), 26, cles.getPrivate().getEncoded().length);
+		String base64 = Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII)).encodeToString(pkcs1);
+		String pem = "-----BEGIN RSA PRIVATE KEY-----\n" + base64 + "\n-----END RSA PRIVATE KEY-----\n";
+		for (String ecrite : new String[] { pem, pem.replace("\n", "\\n"), pem.replace('\n', ' ') }) {
+			String[] parties = new VideoJaas(json, "a", "k", ecrite).lien(SALLE, AWA).jeton().split("\\.");
+			Signature signature = Signature.getInstance("SHA256withRSA");
+			signature.initVerify(cles.getPublic());
+			signature.update((parties[0] + "." + parties[1]).getBytes(StandardCharsets.US_ASCII));
+			assertThat(signature.verify(Base64.getUrlDecoder().decode(parties[2]))).isTrue();
+		}
+	}
 }

@@ -8,9 +8,11 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.EntityListeners;
 
 /** Un diplôme ou une certification joint à une demande. */
 @Entity
+@EntityListeners(MenageDiplomes.class)
 public class Document {
 
 	@Id

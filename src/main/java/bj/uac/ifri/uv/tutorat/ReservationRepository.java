@@ -24,12 +24,27 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 		if (active(reservation.plage().id(), reservation.debut()).isPresent()) {
 			throw new CreneauDejaPris();
 		}
+		exigerEtudiantLibre(reservation);
 		try {
 			return saveAndFlush(reservation).id();
 		} catch (DataIntegrityViolationException doublon) {
 			throw new CreneauDejaPris();
 		}
 	}
+
+	/** RG-40 : une personne ne peut pas être dans deux salles en même temps. */
+	default void exigerEtudiantLibre(Reservation reservation) {
+		RegleNonRespectee.exiger(!estOccupe(reservation.etudiantId(), reservation.debut(), reservation.fin()),
+				"Vous avez déjà une séance à cette heure.", "Choisissez un autre créneau, ou annulez l’autre séance.");
+	}
+
+	/** RG-40 : l'étudiant a-t-il déjà, avec un autre enseignant ou dans un autre cours, une séance qui touche ces heures ? */
+	@Query(value = """
+			SELECT EXISTS (SELECT 1 FROM reservation r JOIN plage p ON p.id = r.plage_id
+			WHERE r.etudiant_id = :etudiantId AND r.annulee_le IS NULL
+			AND r.debut < :fin AND r.debut + p.duree_minutes * interval '1 minute' > :debut
+			AND NOT EXISTS (SELECT 1 FROM creneau_annule c WHERE c.plage_id = r.plage_id AND c.debut = r.debut))""", nativeQuery = true)
+	boolean estOccupe(long etudiantId, Instant debut, Instant fin);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT r FROM Reservation r WHERE r.id = :id")
@@ -78,11 +93,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 			WHERE p.enseignant.id = :enseignantId AND r.debut >= :depuis AND r.annuleeLe IS NULL ORDER BY r.debut""")
 	List<Reservation> deEnseignant(long enseignantId, Instant depuis);
 
-	/** Les séances d'aujourd'hui et des jours suivants. */
-	default List<Reservation> prochaines(long enseignantId, Instant maintenant, int jours) {
-		LocalDate aujourdhui = Dates.jour(maintenant);
-		Instant limite = Dates.minuit(aujourdhui.plusDays(jours));
-		return deEnseignant(enseignantId, Dates.minuit(aujourdhui)).stream().filter(seance -> seance.debut().isBefore(limite)).toList();
+	/** Toutes les séances réservées à partir de ce jour, même lointaines : l'enseignant doit pouvoir les annuler (EF-19). */
+	default List<Reservation> prochaines(long enseignantId, LocalDate depuis) {
+		return deEnseignant(enseignantId, Dates.minuit(depuis));
 	}
 
 	/** Les cent dernières séances des jours passés. */

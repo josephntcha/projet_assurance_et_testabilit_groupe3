@@ -66,6 +66,9 @@ const couvertes = new Set([...lignes.filter((l) => l.verdict === 'Réussi').flat
 const oubliees = exigences.filter((e) => !couvertes.has(e));
 sortie += `\n## Exigences couvertes (EQ-01)\n\n${exigences.length - oubliees.length} exigences EF et RG sur ${exigences.length} ont au moins un test réussi.`
 	+ `${oubliees.length ? ` Sans test réussi : ${oubliees.join(', ')}.` : ''}\n`;
+// Règles ajoutées pendant la réalisation, absentes du cahier : le groupe doit encore les valider.
+const ajoutees = ['RG-40', 'RG-41', 'RG-42'];
+sortie += `\nCe total ne contient pas les règles ajoutées ${ajoutees.join(', ')}, à valider par le groupe. ${ajoutees.filter((e) => couvertes.has(e)).length} sur ${ajoutees.length} ont au moins un test réussi.\n`;
 const propre = (t) => t.replace(/\|/g, '\\|').replace(/</g, '&lt;');
 sortie += '\n## Les 89 cas\n\n| Cas | P. | Exigence | Niv. | Date | Résultat obtenu | Verdict | Preuve |\n|---|---|---|---|---|---|---|---|\n'
 	+ lignes.map((l) => `| ${l.cas} | ${l.priorite} | ${l.exigences.join(', ')} | ${l.niveau} | ${l.date} | ${propre(l.resultat)} | ${l.verdict} | ${l.preuve} |`).join('\n') + '\n';

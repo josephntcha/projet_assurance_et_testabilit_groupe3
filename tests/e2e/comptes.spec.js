@@ -1,7 +1,8 @@
-const { test, expect, unique, connecter, quitter, email, lien, nouvelEtudiant, pdf } = require('./outils');
+const { AxeBuilder } = require('@axe-core/playwright');
+const { test, expect, unique, connecter, quitter, email, lien, activer, nouvelEtudiant, pdf } = require('./outils');
 
-/** Inscrit un enseignant par les écrans, sans le connecter. */
-async function nouvelEnseignant(page) {
+/** Inscrit un enseignant par les écrans, puis ouvre le lien reçu : il arrive connecté sur sa demande. */
+async function nouvelEnseignant(page, request) {
   const nom = unique('Tossou');
   const adresse = `${nom.toLowerCase()}@exemple.bj`;
   await page.goto('/inscription');
@@ -12,7 +13,9 @@ async function nouvelEnseignant(page) {
   await page.getByLabel('Mot de passe', { exact: true }).fill('une phrase assez longue');
   await page.getByLabel('Diplômes et certifications').setInputFiles([pdf('master.pdf'), pdf('attestation.pdf')]);
   await page.getByRole('button', { name: 'Envoyer ma demande' }).click();
-  await expect(page.getByRole('status')).toContainText('Demande envoyée');
+  await expect(page.getByRole('status')).toContainText('Ouvrez votre boîte email');
+  await activer(page, request, adresse);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre demande de compte enseignant');
   return { nom, adresse };
 }
 
@@ -33,10 +36,30 @@ test('CT-01 : une inscription confirmée par email mène à l’accueil', async 
   await expect(page).toHaveURL(/\/accueil$/);
 });
 
+test('EF-01 : un mauvais mot de passe sur la page de confirmation laisse une seconde chance', async ({ page, request }) => {
+  const adresse = `${unique('zoe')}@exemple.bj`;
+  await page.goto('/inscription');
+  await page.getByLabel('Prénom').fill('Zoé');
+  await page.getByLabel('Nom', { exact: true }).fill('Ahouansou');
+  await page.getByLabel('Email').fill(adresse);
+  await page.getByLabel('Mot de passe', { exact: true }).fill('une phrase assez longue');
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await activer(page, request, adresse, 'un autre mot de passe');
+  await expect(page.getByRole('alert')).toContainText('Ce mot de passe n’est pas le bon.');
+  await expect(page.getByRole('link', { name: 'Mot de passe oublié ?' })).toBeVisible();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+  }
+  await page.getByLabel('Mot de passe', { exact: true }).fill('une phrase assez longue');
+  await page.getByRole('button', { name: 'Activer mon compte' }).click();
+  await expect(page.getByText('Votre compte est actif')).toBeVisible();
+});
+
 test('CT-06 : acceptée, une enseignante reçoit l’email de validation et publie un cours', async ({ page, browser, request }) => {
-  const { nom, adresse } = await nouvelEnseignant(page);
-  await connecter(page, adresse, 'une phrase assez longue');
-  await page.goto('/enseignant/demande');
+  const { nom, adresse } = await nouvelEnseignant(page, request);
   await expect(page.getByText('Votre demande est à l’étude.')).toBeVisible();
 
   const admin = await decider(browser, nom, (a) => a.getByRole('button', { name: 'Accepter' }).click());
@@ -53,7 +76,7 @@ test('CT-06 : acceptée, une enseignante reçoit l’email de validation et publ
 });
 
 test('CT-08 : le motif du refus arrive par email, et une nouvelle demande est possible', async ({ page, browser, request }) => {
-  const { nom, adresse } = await nouvelEnseignant(page);
+  const { nom, adresse } = await nouvelEnseignant(page, request);
   const admin = await decider(browser, nom, async (a) => {
     await a.getByRole('button', { name: 'Refuser' }).click();
     await a.getByRole('button', { name: 'Envoyer le refus' }).click();
@@ -64,7 +87,6 @@ test('CT-08 : le motif du refus arrive par email, et une nouvelle demande est po
   await expect(admin.getByRole('status')).toBeVisible();
   expect(await email(request, adresse, 'est refusée')).toContain('Le scan est illisible.');
 
-  await connecter(page, adresse, 'une phrase assez longue');
   await page.goto('/enseignant/demande');
   await page.getByLabel('Diplômes et certifications').setInputFiles(pdf('master-net.pdf'));
   await page.getByRole('button', { name: 'Envoyer ma demande' }).click();
